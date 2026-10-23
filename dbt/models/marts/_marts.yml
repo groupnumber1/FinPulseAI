@@ -1,0 +1,51 @@
+version: 2
+
+# TODO: tune accepted_range bounds once real data is loaded. Some companies here
+# (PTON, CVNA, CCL, W) can legitimately have negative equity or margins - decide whether
+# those should warn instead of error (config: severity: warn).
+models:
+  - name: fct_company_health
+    description: One row per ticker per filing with financial ratios and risk-language delta.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [ticker, accession_no]
+    columns:
+      - name: ticker
+        tests: [not_null]
+      - name: accession_no
+        tests: [not_null]
+      - name: filed_date
+        tests: [not_null]
+      - name: current_ratio
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 50
+      - name: debt_to_equity
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: -100
+              max_value: 100
+              config: {severity: warn}
+      - name: net_margin
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: -5
+              max_value: 1
+      - name: operating_margin
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: -5
+              max_value: 1
+      - name: risk_language_delta
+        # TODO: the first filing per (ticker, form) has no prior filing to diff against,
+        # so this will be null there. Either coalesce to 0 in the model or scope not_null
+        # with a `where` config (e.g. where: "prior_accession_no is not null").
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 1

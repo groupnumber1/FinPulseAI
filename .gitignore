@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+# airflow
+airflow/logs/
+# rag
+rag/index/

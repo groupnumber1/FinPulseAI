@@ -1,0 +1,60 @@
+# FilingPulse AI - local stack: Airflow + FastAPI backend + Streamlit frontend.
+# Snowflake is remote (credentials from .env). Postgres below is ONLY Airflow's
+# metadata DB - it is not the data warehouse.
+#
+# TODO: for a production-like setup, split Airflow into separate
+# api-server / scheduler / dag-processor / triggerer services.
+
+x-airflow-env: &airflow-env
+  AIRFLOW__CORE__EXECUTOR: LocalExecutor
+  AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_POSTGRES_USER}:${AIRFLOW_POSTGRES_PASSWORD}@airflow-db/airflow
+  AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+
+services:
+  airflow-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${AIRFLOW_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${AIRFLOW_POSTGRES_PASSWORD}
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${AIRFLOW_POSTGRES_USER}"]
+      interval: 10s
+      retries: 5
+
+  airflow:
+    build: ./airflow
+    command: standalone   # TODO: configure admin user from AIRFLOW_ADMIN_USER / _PASSWORD
+    env_file: .env
+    environment: *airflow-env
+    user: "${AIRFLOW_UID:-50000}:0"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
+
+volumes:
+  airflow-db-data:

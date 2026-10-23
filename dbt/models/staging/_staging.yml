@@ -1,0 +1,11 @@
+version: 2
+
+# TODO: add descriptions + tests (unique, not_null) on each staging model's keys.
+models:
+  - name: stg_sec_filings
+    columns:
+      - name: accession_no
+        tests: [unique, not_null]
+  - name: stg_xbrl_facts
+  - name: stg_risk_factors
+  - name: stg_market_prices
