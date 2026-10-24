@@ -1,13 +1,10 @@
 .env
+*.p8
+*.pem
+*.pub
 __pycache__/
 *.pyc
 .venv/
 venv/
-# dbt
-dbt/target/
-dbt/dbt_packages/
-dbt/logs/
-# airflow
-airflow/logs/
-# rag
-rag/index/
+# pipeline outputs + airflow logs
+data/

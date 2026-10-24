@@ -1,6 +1,0 @@
-# TODO: pin versions once the team agrees on them.
-snowflake-connector-python[pandas]
-requests
-yfinance
-pandas
-beautifulsoup4

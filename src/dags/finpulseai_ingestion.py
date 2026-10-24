@@ -1,0 +1,171 @@
+"""FinPulseAI ingestion DAG.
+
+Flow:
+    extract_sec (filings + XBRL) ─┐
+                                  ├─> validate_and_cross_check ─> load_to_snowflake (MERGE)
+    extract_market (yfinance) ────┘
+
+The two extract branches run in parallel and write CSVs to
+data/raw/<run_id>/<TICKER>/ (see extract/storage.py); only file paths go
+through XCom.
+
+Run for a subset of companies with the `tickers` param, e.g. trigger with
+config {"tickers": ["AAPL"]}. Default is the full company universe.
+
+TODO:
+- Decide schedule (daily after market close?). Manual-only (schedule=None) while
+  the pipeline is being built, so unpausing doesn't start a 12-company run.
+- Consider dynamic task mapping (.expand) over tickers for per-ticker parallelism
+  (cap SEC concurrency - see extract/http_client.py).
+"""
+import logging
+from datetime import datetime
+
+from airflow.sdk import Param, dag, get_current_context, task
+
+from extract.config import PRICE_LOOKBACK_DAYS, TICKERS
+
+logger = logging.getLogger(__name__)
+
+
+def _run_tickers() -> tuple[list[str], str]:
+    """Tickers requested for this run (validated against the universe) + the run id."""
+    context = get_current_context()
+    tickers = [t.upper() for t in context["params"]["tickers"]]
+    unknown = sorted(set(tickers) - set(TICKERS))
+    if unknown:
+        raise ValueError(f"Not in the company universe: {unknown}. Allowed: {TICKERS}")
+    return tickers, context["run_id"]
+
+
+def _finish(results: dict, errors: dict, what: str) -> dict:
+    """Log a per-ticker summary; fail the task if any ticker failed (files for
+    the others are already written)."""
+    for ticker, info in results.items():
+        logger.info("%s %s: %s", what, ticker, {k: v["rows"] for k, v in info.items()})
+    if errors:
+        raise RuntimeError(f"{what} failed for {len(errors)} ticker(s): {errors}")
+    return results
+
+
+@dag(
+    dag_id="finpulseai_ingestion",
+    schedule=None,
+    start_date=datetime(2026, 1, 1),
+    catchup=False,
+    tags=["finpulseai", "ingestion"],
+    params={
+        "tickers": Param(
+            TICKERS,
+            type="array",
+            description="Tickers to ingest. Use one (e.g. [\"AAPL\"]) to test.",
+        ),
+    },
+)
+def finpulseai_ingestion():
+
+    @task
+    def extract_sec() -> dict:
+        """Filings + XBRL facts per ticker -> CSV. Risk factors (Item 1A) are a TODO."""
+        from extract import sec_edgar, storage
+
+        tickers, run_id = _run_tickers()
+        folder = storage.run_dir(run_id)
+        results, errors = {}, {}
+        for ticker in tickers:
+            try:
+                filings = sec_edgar.extract_filings(ticker)
+                facts = sec_edgar.extract_xbrl_facts(ticker)
+                results[ticker] = {
+                    "sec_filings": {"path": storage.write_rows(filings, folder, ticker, "sec_filings"), "rows": len(filings)},
+                    "xbrl_facts": {"path": storage.write_rows(facts, folder, ticker, "xbrl_facts"), "rows": len(facts)},
+                }
+            except Exception as e:
+                logger.exception("SEC extraction failed for %s", ticker)
+                errors[ticker] = f"{type(e).__name__}: {e}"
+        return _finish(results, errors, "SEC")
+
+    @task
+    def extract_market() -> dict:
+        """Daily price/volume per ticker -> CSV."""
+        from extract import market_data, storage
+
+        tickers, run_id = _run_tickers()
+        folder = storage.run_dir(run_id)
+        results, errors = {}, {}
+        for ticker in tickers:
+            try:
+                prices = market_data.extract_prices(ticker, PRICE_LOOKBACK_DAYS)
+                results[ticker] = {
+                    "market_prices": {"path": storage.write_rows(prices, folder, ticker, "market_prices"), "rows": len(prices)},
+                }
+            except Exception as e:
+                logger.exception("Market extraction failed for %s", ticker)
+                errors[ticker] = f"{type(e).__name__}: {e}"
+        return _finish(results, errors, "Market")
+
+    @task
+    def validate_and_cross_check(sec: dict, market: dict) -> dict:
+        """Schema/coverage checks per ticker + cross_check; fails on a hard error,
+        logs warnings (e.g. a filing with no XBRL facts yet) and passes through."""
+        from validate import validation
+
+        tickers, _ = _run_tickers()
+        validated, errors, warnings = {}, {}, {}
+        for ticker in tickers:
+            try:
+                filings = validation.validate_filings(sec[ticker]["sec_filings"]["path"], ticker)
+                xbrl = validation.validate_xbrl(sec[ticker]["xbrl_facts"]["path"], ticker)
+                prices = validation.validate_prices(market[ticker]["market_prices"]["path"], ticker)
+                warnings[ticker] = validation.cross_check(ticker, filings, xbrl, prices)
+                validated[ticker] = {
+                    "sec_filings": sec[ticker]["sec_filings"]["path"],
+                    "xbrl_facts": sec[ticker]["xbrl_facts"]["path"],
+                    "market_prices": market[ticker]["market_prices"]["path"],
+                }
+            except validation.ValidationError as e:
+                logger.exception("Validation failed for %s", ticker)
+                errors[ticker] = str(e)
+        if errors:
+            raise RuntimeError(f"Validation failed for {len(errors)} ticker(s): {errors}")
+        if any(warnings.values()):
+            # Never pass a bare dict as the sole logging arg: Python's logging treats a lone
+            # Mapping argument as %(key)s-style named substitution, not a %s positional value,
+            # which breaks a plain "%s" format string. str(...) sidesteps that special case.
+            logger.warning("Validation warnings: %s", str({t: w for t, w in warnings.items() if w}))
+        return validated
+
+    @task
+    def load_to_snowflake(validated: dict) -> dict:
+        """MERGE each ticker's validated CSVs into RAW_SEC_FILINGS, RAW_XBRL_FACTS,
+        RAW_MARKET_PRICES. (RAW_RISK_FACTORS is loaded once extract_risk_factors
+        is implemented.) One connection for the whole task."""
+        import pandas as pd
+
+        from load import snowflake_loader as sf
+
+        table_for = {
+            "sec_filings": "RAW_SEC_FILINGS",
+            "xbrl_facts": "RAW_XBRL_FACTS",
+            "market_prices": "RAW_MARKET_PRICES",
+        }
+        conn = sf.get_connection()
+        try:
+            merged = {}
+            for ticker, paths in validated.items():
+                merged[ticker] = {
+                    dataset: sf.merge_rows(conn, table, pd.read_csv(path).to_dict("records"))
+                    for dataset, table in table_for.items()
+                    for path in [paths[dataset]]
+                }
+                logger.info("%s: loaded %s", ticker, merged[ticker])
+            return merged
+        finally:
+            conn.close()
+
+    sec = extract_sec()
+    market = extract_market()
+    load_to_snowflake(validate_and_cross_check(sec, market))
+
+
+finpulseai_ingestion()

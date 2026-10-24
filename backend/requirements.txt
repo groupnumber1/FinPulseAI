@@ -1,9 +1,0 @@
-# TODO: pin versions. Backend also imports /agents, /mcp_tools and /rag.
-fastapi
-uvicorn[standard]
-pydantic
-snowflake-connector-python
-langgraph
-langchain-anthropic
-langchain-openai
-mcp

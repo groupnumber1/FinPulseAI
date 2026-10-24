@@ -1,14 +1,25 @@
-# FilingPulse AI - local stack: Airflow + FastAPI backend + Streamlit frontend.
+# FinPulseAI - local stack: Airflow for the ingestion pipeline.
 # Snowflake is remote (credentials from .env). Postgres below is ONLY Airflow's
 # metadata DB - it is not the data warehouse.
 #
 # TODO: for a production-like setup, split Airflow into separate
 # api-server / scheduler / dag-processor / triggerer services.
 
+name: finpulseai
+
 x-airflow-env: &airflow-env
   AIRFLOW__CORE__EXECUTOR: LocalExecutor
   AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_POSTGRES_USER}:${AIRFLOW_POSTGRES_PASSWORD}@airflow-db/airflow
   AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+  # DAGs live in src/dags; src/ is on the path so DAGs can `import extract...`, `validate...`, `load...`.
+  AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/src/dags
+  PYTHONPATH: /opt/airflow/src
+  FINPULSEAI_DATA_DIR: /opt/airflow/data
+  # Fixed local login (simple auth manager) from AIRFLOW_ADMIN_USER / _PASSWORD.
+  AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-airflow}
+  AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-airflow}
+  AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: ${AIRFLOW_ADMIN_USER:-airflow}:admin
+  AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/simple_auth_manager_passwords.json
 
 services:
   airflow-db:
@@ -25,36 +36,28 @@ services:
       retries: 5
 
   airflow:
-    build: ./airflow
-    command: standalone   # TODO: configure admin user from AIRFLOW_ADMIN_USER / _PASSWORD
+    build: .
+    # Write the passwords file first so the simple auth manager uses our password
+    # instead of generating a random one, then start Airflow.
+    command:
+      - bash
+      - -c
+      - |
+        printf '{"%s": "%s"}' "$$AIRFLOW_ADMIN_USER" "$$AIRFLOW_ADMIN_PASSWORD" > "$$AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE"
+        exec airflow standalone
     env_file: .env
     environment: *airflow-env
     user: "${AIRFLOW_UID:-50000}:0"
     ports:
       - "8080:8080"
     volumes:
-      - ./airflow/dags:/opt/airflow/dags
-      - ./airflow/logs:/opt/airflow/logs
+      - ./src:/opt/airflow/src
+      - ./data/airflow/logs:/opt/airflow/logs
+      - ./data:/opt/airflow/data          # extracted files land here
+      - ./snowflake_rsa_key.p8:/opt/airflow/snowflake_rsa_key.p8:ro
     depends_on:
       airflow-db:
         condition: service_healthy
-
-  backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    env_file: .env
-    ports:
-      - "8000:8000"
-
-  frontend:
-    build: ./frontend
-    environment:
-      BACKEND_URL: http://backend:8000
-    ports:
-      - "8501:8501"
-    depends_on:
-      - backend
 
 volumes:
   airflow-db-data:
