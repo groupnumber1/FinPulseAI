@@ -1,0 +1,17 @@
+[project]
+name = "finpulseai"
+version = "0.1.0"
+description = "Company health analysis on SEC EDGAR filings, XBRL facts, and market data"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    # apache-airflow is provided by the Docker base image, not installed here
+    "requests",
+    "beautifulsoup4",
+    "pandas",
+    "yfinance",
+    "snowflake-connector-python[pandas]",
+    "python-dotenv",
+    "streamlit",
+]
+# TODO: pin versions once the team agrees on them.

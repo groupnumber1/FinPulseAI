@@ -1,0 +1,10 @@
+.env
+*.p8
+*.pem
+*.pub
+__pycache__/
+*.pyc
+.venv/
+venv/
+# pipeline outputs + airflow logs
+data/

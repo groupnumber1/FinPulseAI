@@ -1,0 +1,49 @@
+"""Shared config for the ingestion DAG."""
+import os
+from pathlib import Path
+
+# Initial company universe. Keep in sync with any downstream filters/seeds.
+TICKERS = [
+    "AAPL", "MSFT", "COST", "V", "BA", "DIS",
+    "PTON", "CCL", "CVNA", "INTC", "W", "TGT",
+]
+
+# Annual + quarterly reports. Amendments (10-K/A, 10-Q/A) are excluded for now.
+FILING_FORMS = ["10-K", "10-Q"]
+LOOKBACK_YEARS = 5
+
+# Daily price history window (initial backfill; MERGE makes re-runs safe).
+PRICE_LOOKBACK_DAYS = 365 * 5
+
+# XBRL concepts needed for the financial ratios. companyfacts returns ~500
+# concepts per company; we keep only these. Several revenue / equity / debt
+# concepts are aliases - companies tag the same line item differently, and
+# dbt staging picks one per company.
+XBRL_CONCEPTS = {
+    "us-gaap": [
+        "Revenues",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "SalesRevenueNet",
+        "NetIncomeLoss",
+        "OperatingIncomeLoss",
+        "Assets",
+        "AssetsCurrent",
+        "Liabilities",
+        "LiabilitiesCurrent",
+        "StockholdersEquity",
+        "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+        "LongTermDebt",
+        "LongTermDebtNoncurrent",
+        "CashAndCashEquivalentsAtCarryingValue",
+        "NetCashProvidedByUsedInOperatingActivities",
+        "EarningsPerShareDiluted",
+    ],
+    "dei": [
+        "EntityCommonStockSharesOutstanding",
+    ],
+}
+
+# Where extracted files are written. Inside Docker this is /opt/airflow/data
+# (mounted from ./data); locally it defaults to <repo>/data.
+DATA_DIR = Path(os.getenv("FINPULSEAI_DATA_DIR", Path(__file__).resolve().parents[2] / "data"))
+RAW_DIR = DATA_DIR / "raw"

@@ -1,0 +1,4 @@
+# Force LF line endings for everything, regardless of each contributor's Git
+# config or OS (Mac/Linux/Windows). docker-compose.yml embeds a multi-line
+# bash script; CRLF line endings there would silently corrupt it on checkout.
+* text=auto eol=lf
