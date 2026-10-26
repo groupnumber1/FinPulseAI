@@ -242,10 +242,10 @@ Every row also carries `source_url` and `extracted_at`.
 ---
 
 ## Next steps
-1. `sec_edgar.extract_risk_factors`: 10-K Item 1A text, loaded into `RAW_RISK_FACTORS`
-2. Share-count / market-cap tolerance cross-checks in `validate/validation.py` (needs `yf.Ticker(t).info`)
-3. Decide the production schedule (e.g. daily after market close)
-4. dbt staging models on top of the RAW tables
+1. Build the dbt models for the warehouse layer: see [docs/dimensional_model.md](docs/dimensional_model.md) for the Kimball star schema design (dimensions, fact tables, grain) this implements
+2. `sec_edgar.extract_risk_factors`: 10-K Item 1A text, loaded into `RAW_RISK_FACTORS`
+3. Share-count / market-cap tolerance cross-checks in `validate/validation.py` (needs `yf.Ticker(t).info`)
+4. Decide the production schedule (e.g. daily after market close)
 
 Find remaining stubs with:
 ```bash
