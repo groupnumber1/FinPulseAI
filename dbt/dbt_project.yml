@@ -67,3 +67,4 @@ vars:
     - cash
     - long_term_debt
     - long_term_debt_noncurrent
+    - long_term_debt_current

@@ -42,6 +42,7 @@ pivoted as (
         -- provenance
         max(case when metric_key = 'revenue' then concept end) as revenue_concept,
         max(case when metric_key = 'equity' then concept end) as equity_concept,
+        max(case when metric_key = 'cash' then concept end) as cash_concept,
         count(*) as metrics_reported,
         listagg(case when is_derived then metric_key end, ', ')
             within group (order by metric_key) as derived_metrics
@@ -108,8 +109,17 @@ joined as (
         pivoted.current_liabilities,
         pivoted.equity,
         pivoted.cash,
-        pivoted.long_term_debt,
+        -- Most companies report only noncurrent + current portions each
+        -- quarter; the LongTermDebt total appears mainly in annual notes.
+        coalesce(
+            pivoted.long_term_debt,
+            pivoted.long_term_debt_noncurrent + pivoted.long_term_debt_current
+        ) as long_term_debt,
+        pivoted.long_term_debt is null
+            and pivoted.long_term_debt_noncurrent is not null
+            and pivoted.long_term_debt_current is not null as long_term_debt_is_derived,
         pivoted.long_term_debt_noncurrent,
+        pivoted.long_term_debt_current,
 
         prior_periods.revenue_prior_quarter,
         prior_periods.revenue_prior_year,
@@ -118,6 +128,7 @@ joined as (
         -- provenance
         pivoted.revenue_concept,
         pivoted.equity_concept,
+        pivoted.cash_concept,
         coalesce(pivoted.metrics_reported, 0) as metrics_reported,
         pivoted.derived_metrics
 

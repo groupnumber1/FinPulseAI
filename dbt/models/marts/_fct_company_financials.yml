@@ -54,6 +54,12 @@ models:
         description: Reported total liabilities, or total_assets - equity when not reported (Target).
       - name: equity
         description: Parent-company stockholders' equity; falls back to equity including noncontrolling interests (see equity_concept).
+      - name: cash
+        description: Cash and cash equivalents; falls back to the figure including restricted cash (Target) - see cash_concept.
+      - name: long_term_debt
+        description: Total long-term debt as reported, or noncurrent + current portions when the total isn't (see long_term_debt_is_derived).
+      - name: long_term_debt_current
+        description: Portion of long-term debt due within 12 months (fallbacks include finance leases for Target, short-term borrowings for Intel).
       - name: metrics_reported
         description: Number of metrics found for this quarter. 0 means the filing had no XBRL facts yet.
       - name: derived_metrics
