@@ -40,3 +40,40 @@ seeds:
           - accepted_values:
               arguments:
                 values: [income, balance, cash_flow, cover]
+
+  - name: xbrl_fact_exclusions
+    description: >
+      Individual XBRL facts reviewed by a person and found to be wrong in the
+      company's own filing (e.g. a value tagged with the wrong dates).
+      int_xbrl_facts_dedup drops them before choosing the latest value, so the
+      next-latest filing's value wins. Add a row only after checking the filing.
+    config:
+      column_types:
+        period_start: date
+        period_end: date
+        reviewed_on: date
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              [accession_no, taxonomy, concept, unit, period_start, period_end]
+
+    columns:
+      - name: accession_no
+        description: Filing containing the bad fact.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sec_filings')
+                field: accession_no
+      - name: period_start
+        description: Leave empty for instant (balance-sheet) facts.
+      - name: reviewed_on
+        description: Date a person checked the filing and confirmed the error.
+        data_tests:
+          - not_null
+      - name: reason
+        description: What is wrong and which filings show the correct value.
+        data_tests:
+          - not_null
