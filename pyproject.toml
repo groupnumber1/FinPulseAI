@@ -13,5 +13,6 @@ dependencies = [
     "snowflake-connector-python[pandas]",
     "python-dotenv",
     "streamlit",
+    "dbt-snowflake>=1.12.4",
 ]
 # TODO: pin versions once the team agrees on them.

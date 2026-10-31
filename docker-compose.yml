@@ -15,6 +15,8 @@ x-airflow-env: &airflow-env
   AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/src/dags
   PYTHONPATH: /opt/airflow/src
   FINPULSEAI_DATA_DIR: /opt/airflow/data
+  # Where the key is mounted below; overrides the host path set in .env.
+  SNOWFLAKE_PRIVATE_KEY_PATH: /opt/airflow/snowflake_rsa_key.p8
   # Fixed local login (simple auth manager) from AIRFLOW_ADMIN_USER / _PASSWORD.
   AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-airflow}
   AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-airflow}
