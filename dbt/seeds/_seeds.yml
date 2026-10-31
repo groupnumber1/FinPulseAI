@@ -1,0 +1,42 @@
+version: 2
+
+seeds:
+  - name: standard_metric_map
+    description: >
+      Maps XBRL concepts to project metric keys. When a company reports more
+      than one concept for a metric, the lowest priority number wins.
+      Concepts not listed here are not used by any metric.
+    config:
+      column_types:
+        priority: integer
+    data_tests:
+      # A concept maps to exactly one metric...
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [taxonomy, concept, unit]
+      # ...and a metric's priorities never tie.
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [metric_key, priority]
+
+    columns:
+      - name: metric_key
+        description: Project metric name used by downstream models, e.g. revenue.
+      - name: priority
+        description: 1 = preferred concept. Higher numbers are used only when lower ones are missing.
+      - name: match_type
+        description: >
+          alias = same measure under another name, so values should agree.
+          fallback = a broader, different measure used only when the
+          preferred concept is missing (e.g. Visa reports equity only
+          including noncontrolling interests); values are expected to differ.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [alias, fallback]
+      - name: statement
+        description: Financial statement the concept belongs to.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [income, balance, cash_flow, cover]
