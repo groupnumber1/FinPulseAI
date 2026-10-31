@@ -19,3 +19,5 @@ sources:
         description: XBRL financial facts in long format, one row per reported value.
       - name: raw_risk_factors
         description: 10-K Item 1A text. Empty until the extractor is built.
+        config:
+          freshness: null   # re-enable once the Item 1A extractor loads data

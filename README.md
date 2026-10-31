@@ -2,7 +2,7 @@
 
 Company financial-health analysis built on **SEC EDGAR filings, XBRL financial facts, and daily market data**.
 
-**Current phase: data ingestion.** An Airflow pipeline pulls SEC and Yahoo Finance data for 12 companies, validates it, and loads it into Snowflake raw tables. **Fully working end to end**, tested on one company and then all 12: 239 filings, ~8,000 XBRL facts and ~15,000 price rows loaded into Snowflake, with confirmed idempotent MERGEs (re-running the DAG doesn't duplicate rows). Later phases (dbt semantic layer, agents, API, UI) build on those raw tables.
+**Current phase: warehouse modeling.** An Airflow pipeline pulls SEC and Yahoo Finance data for 12 companies, validates it, and loads it into Snowflake raw tables (239 filings, ~8,000 XBRL facts, ~15,000 price rows, idempotent MERGEs). A dbt project then turns those raw tables into a tested Kimball star schema (Bronze → Silver → Gold): 11 models, 3 seeds and 95 data tests, all passing. See [dbt/README.md](dbt/README.md). Later phases (MCP tools, agents, API, UI) build on the Gold tables.
 
 **Company universe:** AAPL, MSFT, COST, V, BA, DIS, PTON, CCL, CVNA, INTC, W, TGT
 
@@ -78,6 +78,9 @@ finpulseai/
 ├── pyproject.toml / uv.lock    # Python dependencies for local dev + Streamlit
 ├── .env.example                # copy to .env and fill in
 ├── data/                       # (gitignored) Airflow logs + extracted CSVs
+├── docs/
+│   └── dimensional_model.md    # Kimball star schema design
+├── dbt/                        # warehouse layer: staging -> intermediate -> marts (see dbt/README.md)
 └── src/
     ├── dags/
     │   └── finpulseai_ingestion.py   # the DAG
@@ -187,13 +190,14 @@ Authentication is **key-pair, not a password**. This isn't just a preference - o
    ```
    SNOWFLAKE_ACCOUNT=<org-account, e.g. BLVXWQX-CC69927 - from Snowflake's "Account Details" page>
    SNOWFLAKE_USER=FINPULSEAI_SVC
-   SNOWFLAKE_PRIVATE_KEY_PATH=/opt/airflow/snowflake_rsa_key.p8
+   SNOWFLAKE_PRIVATE_KEY_PATH=/absolute/path/to/finpulseai/snowflake_rsa_key.p8
    SNOWFLAKE_PRIVATE_KEY_PASSPHRASE=
    SNOWFLAKE_ROLE=ACCOUNTADMIN
    SNOWFLAKE_WAREHOUSE=FINPULSEAI_WH
    SNOWFLAKE_DATABASE=FINPULSEAI
+   SNOWFLAKE_ANALYTICS_SCHEMA=ANALYTICS
    ```
-   `docker-compose.yml` mounts `./snowflake_rsa_key.p8` into the Airflow container at that path - no code change needed if you keep the file at the repo root.
+   `SNOWFLAKE_PRIVATE_KEY_PATH` is the key's location **on your machine** (used by dbt and local scripts). Inside the Airflow container, `docker-compose.yml` mounts `./snowflake_rsa_key.p8` at `/opt/airflow/snowflake_rsa_key.p8` and overrides the variable to that path, so keep the key at the repo root. Quote any value containing spaces (e.g. `SEC_EDGAR_USER_AGENT="FinPulseAI you@school.edu"`).
 
 5. **Sanity-check the connection** before triggering the DAG:
    ```bash
@@ -205,7 +209,16 @@ Authentication is **key-pair, not a password**. This isn't just a preference - o
    "
    ```
 
-### 6. Streamlit viewer (optional)
+### 6. Build the warehouse with dbt
+```bash
+uv sync                                    # installs dbt-snowflake
+cd dbt
+uv run --env-file ../.env dbt deps         # installs dbt_utils (first time only)
+uv run --env-file ../.env dbt build        # seeds + models + tests, in dependency order
+```
+Run dbt from inside `dbt/`; `--env-file ../.env` supplies the Snowflake connection (dbt reads it via `env_var()` in `dbt/profiles.yml`). Details in [dbt/README.md](dbt/README.md).
+
+### 7. Streamlit viewer (optional)
 ```bash
 uv sync
 uv run streamlit run src/view/app.py
@@ -242,10 +255,11 @@ Every row also carries `source_url` and `extracted_at`.
 ---
 
 ## Next steps
-1. Build the dbt models for the warehouse layer: see [docs/dimensional_model.md](docs/dimensional_model.md) for the Kimball star schema design (dimensions, fact tables, grain) this implements
-2. `sec_edgar.extract_risk_factors`: 10-K Item 1A text, loaded into `RAW_RISK_FACTORS`
-3. Share-count / market-cap tolerance cross-checks in `validate/validation.py` (needs `yf.Ticker(t).info`)
-4. Decide the production schedule (e.g. daily after market close)
+1. Close XBRL coverage gaps: some companies tag cash and long-term debt with concepts not yet in `XBRL_CONCEPTS` (e.g. Target has no cash values) - add them to `src/extract/config.py` and `dbt/seeds/standard_metric_map.csv`, then re-run the DAG
+2. Run `dbt build` from Airflow after `load_to_snowflake`
+3. `sec_edgar.extract_risk_factors`: 10-K Item 1A text, loaded into `RAW_RISK_FACTORS` (feeds the filing-change and RAG layers)
+4. Share-count / market-cap tolerance cross-checks in `validate/validation.py` (needs `yf.Ticker(t).info`)
+5. Decide the production schedule (e.g. daily after market close)
 
 Find remaining stubs with:
 ```bash

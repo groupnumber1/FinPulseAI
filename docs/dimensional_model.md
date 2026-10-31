@@ -54,7 +54,12 @@ different foreign keys.
 
 ## Step 3: the fact tables
 
-**`FACT_COMPANY_FINANCIALS`** — grain: *one row per company, per filing*.
+**`FACT_COMPANY_FINANCIALS`** — grain: *one row per company, per fiscal quarter*
+(one per filing: a 10-Q's own quarter, or Q4 for a 10-K, derived as annual
+minus 9-month year-to-date). Refined during the build from "one row per
+filing": the row count is the same, but every row now means one quarter, so
+QoQ and YoY comparisons are like-for-like. Annual totals are not mixed in
+(that would put two grains in one table).
 
 | Column | Type | |
 |---|---|---|
@@ -172,6 +177,15 @@ a simple, fast table to query.
   benefit. One `DIM_DATE`, joined twice.
 
 ## Status
-This is the design; the dbt models implementing it (`stg_*`, the XBRL
-pivot, `dim_company`, `dim_date`, `fct_company_financials`,
-`fct_daily_price`, `fct_company_health`) are the next build step.
+Built in [dbt/](../dbt/README.md): `dim_company`, `dim_date`,
+`fct_company_financials`, `fct_daily_price` and the `fct_company_health`
+view, on top of staging and intermediate models, all tested. Differences
+from the original design, decided during the build:
+
+- `company_key` is a hash of the CIK (`dbt_utils.generate_surrogate_key`),
+  not an integer sequence: deterministic, so rebuilds give the same keys.
+- `DIM_COMPANY` adds `display_name` and GICS `sector` from a curated seed.
+- `FACT_COMPANY_FINANCIALS` is one row per fiscal quarter (see above) and
+  adds `long_term_debt`, `operating_cash_flow`, `eps_diluted`, QoQ growth and
+  provenance columns; `debt_to_equity` and `roe` are NULL when equity <= 0.
+- `risk_language_delta` waits for `RAW_RISK_FACTORS`.
