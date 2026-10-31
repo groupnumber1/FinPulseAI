@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: dim_company
+    description: Conformed dimension, one row per company (Type 1).
+    columns:
+      - name: company_key
+        tests: [not_null, unique]
+      - name: ticker
+        tests: [not_null, unique]
+
+  - name: dim_date
+    description: Role-playing calendar date dimension, one row per day.
+    columns:
+      - name: date_key
+        tests: [not_null, unique]
+      - name: full_date
+        tests: [not_null, unique]
+
+  - name: fct_company_financials
+    description: >
+      Fact table, grain one row per company per reporting period (filing).
+      accession_no and form are degenerate dimensions.
+    columns:
+      - name: company_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_company')
+              field: company_key
+      - name: period_end_date_key
+        tests: [not_null]
+      - name: accession_no
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [company_key, period_end_date_key]
+
+  - name: fct_daily_price
+    description: Fact table, grain one row per company per trading day.
+    columns:
+      - name: company_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_company')
+              field: company_key
+      - name: date_key
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [company_key, date_key]
+
+  - name: fct_company_health
+    description: >
+      Convenience view (not part of the star schema itself): one row per
+      company with its latest filed financials and latest trading price.
+    columns:
+      - name: ticker
+        tests: [not_null, unique]
