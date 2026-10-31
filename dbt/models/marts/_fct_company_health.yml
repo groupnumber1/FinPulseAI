@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: fct_company_health
+    description: >
+      One row per company: its latest quarter with data from
+      fct_company_financials, plus latest price and 1-year return. A
+      convenience view for the app and MCP tools (e.g. get_company_metrics);
+      the star schema remains the source of truth.
+
+    columns:
+      - name: company_key
+        data_tests:
+          - unique
+          - not_null
+      - name: ticker
+        data_tests:
+          - unique
+          - not_null
+      - name: fiscal_label
+        description: Quarter the figures come from, e.g. FY2026 Q3.
+        data_tests:
+          - not_null
+      - name: has_newer_filing_without_data
+        description: True when a newer filing exists whose XBRL facts are not available yet (figures shown are from the previous quarter).
+      - name: return_1y
+        description: Adjusted-close return over the last 252 trading days. Educational market context only.
