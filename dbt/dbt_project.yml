@@ -48,3 +48,22 @@ models:
 seeds:
   finpulseai:
     +schema: seeds
+
+vars:
+  # Metric columns pivoted into fct_company_financials, one per metric_key
+  # in seeds/standard_metric_map.csv (shares_outstanding is cover-page data,
+  # not a quarter-end value, so it is not included).
+  financial_metrics:
+    - revenue
+    - operating_income
+    - net_income
+    - eps_diluted
+    - operating_cash_flow
+    - total_assets
+    - current_assets
+    - total_liabilities
+    - current_liabilities
+    - equity
+    - cash
+    - long_term_debt
+    - long_term_debt_noncurrent
