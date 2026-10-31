@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: int_quarterly_metrics
+    description: >
+      Standard metrics per company per period in long format. Balance-sheet
+      metrics are instant values at the period end; income and cash-flow
+      metrics are 3-month values, derived from year-to-date running totals
+      when not reported directly (all Q4s; cash flow in Q2/Q3). EPS is never
+      derived because it does not add up across quarters.
+    data_tests:
+      # One value per company, metric and period end.
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [cik, metric_key, period_end]
+
+    columns:
+      - name: metric_key
+        description: Standard metric from standard_metric_map, e.g. revenue.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('standard_metric_map')
+                field: metric_key
+      - name: concept
+        description: XBRL concept the value came from (provenance).
+      - name: period_start
+        description: Start of the 3-month period; null for balance-sheet values.
+      - name: period_end
+        description: Quarter end date, or the balance-sheet measurement date.
+        data_tests:
+          - not_null
+      - name: value
+        data_tests:
+          - not_null
+      - name: is_derived
+        description: True when the 3-month value was calculated from year-to-date totals rather than reported.
+        data_tests:
+          - not_null
+      - name: accession_no
+        description: Filing the value (or, if derived, the later cumulative value) came from.
+      - name: derived_from_accession_no
+        description: For derived values, the filing of the earlier cumulative value that was subtracted.
+      - name: reported_minus_derived
+        description: Reported minus derived value where both exist; ~0 expected. Checked by assert_derived_quarters_match_reported.
