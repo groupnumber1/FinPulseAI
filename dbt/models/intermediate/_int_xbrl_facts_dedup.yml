@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: int_xbrl_facts_dedup
+    description: >
+      XBRL facts with repeats removed: one value per company, concept, unit and
+      period, taken from the latest filing that reported it. accession_no and
+      filed_date point at that winning filing.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              [cik, taxonomy, concept, unit, period_start, period_end]
+
+    columns:
+      - name: reported_in_filings
+        description: Number of filings that reported a value for this period.
+        data_tests:
+          - not_null
+      - name: was_restated
+        description: True when filings reported different values for this period; the latest one is kept.
+        data_tests:
+          - not_null
