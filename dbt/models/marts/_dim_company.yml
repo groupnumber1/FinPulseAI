@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: dim_company
+    description: >
+      One row per company. Identity (CIK, ticker, SEC name) from the latest
+      filing; display name and GICS sector from the company_reference seed.
+
+    columns:
+      - name: company_key
+        description: Surrogate key (hash of CIK). Fact tables join on this.
+        data_tests:
+          - unique
+          - not_null
+      - name: cik
+        description: SEC Central Index Key, 10-digit zero-padded. Natural key.
+        data_tests:
+          - unique
+          - not_null
+      - name: ticker
+        data_tests:
+          - unique
+          - not_null
+      - name: display_name
+        description: Clean name for the UI, e.g. Boeing.
+        data_tests:
+          # Fails if a company is ingested without a company_reference row.
+          - not_null
+      - name: sec_company_name
+        description: Name exactly as SEC reports it, e.g. BOEING CO.
+      - name: sector
+        description: GICS sector.
+        data_tests:
+          - not_null

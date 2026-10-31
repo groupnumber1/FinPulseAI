@@ -77,3 +77,30 @@ seeds:
         description: What is wrong and which filings show the correct value.
         data_tests:
           - not_null
+
+  - name: company_reference
+    description: >
+      Hand-curated company attributes SEC does not provide: a clean display
+      name and the GICS sector (as of the 2023 GICS changes, e.g. Visa is
+      Financials and Target is Consumer Staples).
+    columns:
+      - name: ticker
+        data_tests:
+          - unique
+          - not_null
+      - name: display_name
+        data_tests:
+          - not_null
+      - name: sector
+        description: GICS sector name.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Information Technology
+                  - Industrials
+                  - Consumer Discretionary
+                  - Consumer Staples
+                  - Financials
+                  - Communication Services
