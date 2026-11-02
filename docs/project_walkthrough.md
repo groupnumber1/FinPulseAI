@@ -24,9 +24,14 @@ a clean, well-structured warehouse that's fast and simple to query.
 
 ```
 SEC EDGAR API ──┐
-                ├──> Airflow DAG ──> Snowflake RAW tables ──> dbt ──> Star schema ──> (future: AI agents)
+                ├──> Airflow DAG: extract ──> validate ──> load to Snowflake RAW ──> run dbt ──> Star schema ──> (future: AI agents)
 Yahoo Finance ──┘
 ```
+
+Triggering the DAG once does the whole thing, start to finish: extraction,
+validation, loading, and rebuilding the star schema are all steps in the
+same Airflow DAG — there's no separate manual step to refresh the warehouse
+after new data lands.
 
 ### Step 1 — Extraction (Airflow + Python)
 
@@ -73,7 +78,12 @@ environment variables in `.env`.
 
 [dbt](https://www.getdbt.com/) is a tool for writing SQL transformations as
 version-controlled, testable "models." Everything from here on is SQL,
-organized in `dbt/models/`, run against Snowflake:
+organized in `dbt/models/`, run against Snowflake. This step runs
+automatically: the DAG's last task, `run_dbt`, runs `dbt build` (which
+builds every model in dependency order and runs its tests) right after
+`load_to_snowflake` finishes, inside the same Airflow container — dbt is
+installed there and the `dbt/` project is mounted in, so no one has to
+remember to run it by hand.
 
 - **Staging** (`stg_sec_filings`, `stg_market_prices`, `stg_xbrl_facts`) —
   light cleanup of the raw tables: rename columns, fix data types, standardize
@@ -139,22 +149,28 @@ All 69 currently pass against live data pulled from the real APIs.
 # 1. Start the pipeline infrastructure
 docker compose up -d
 
-# 2. In the Airflow UI (localhost:8080), trigger finpulseai_ingestion
-#    (optionally with config {"tickers": ["AAPL"]} to test just one company)
+# 2. In the Airflow UI (localhost:8080), unpause and trigger
+#    finpulseai_ingestion (optionally with config {"tickers": ["AAPL"]} to
+#    test just one company). Wait for all five tasks - extract_sec,
+#    extract_market, validate_and_cross_check, load_to_snowflake, run_dbt -
+#    to go green. That's it; the star schema is already rebuilt and tested.
 
-# 3. Build and test the warehouse
-set -a && source .env && set +a
-export SNOWFLAKE_PRIVATE_KEY_PATH="$(pwd)/snowflake_rsa_key.p8"
-uv run --project . dbt run --project-dir dbt --profiles-dir dbt
-uv run --project . dbt test --project-dir dbt --profiles-dir dbt
-
-# 4. Query the result in Snowflake
+# 3. Query the result in Snowflake
 # select * from FINPULSEAI.ANALYTICS_marts.FCT_COMPANY_HEALTH where ticker = 'AAPL';
 ```
 
 That last query returns one row with Apple's actual current revenue, net
 income, margins, ROE, and latest stock price — proof the whole chain, from
-raw SEC/Yahoo data to a clean analytical table, works end to end.
+raw SEC/Yahoo data to a clean analytical table, works end to end from a
+single DAG trigger.
+
+If you want to run dbt by hand instead (e.g. while iterating on a model,
+without re-running the whole extraction):
+```bash
+set -a && source .env && set +a
+export SNOWFLAKE_PRIVATE_KEY_PATH="$(pwd)/snowflake_rsa_key.p8"
+uv run --project . dbt build --project-dir dbt --profiles-dir dbt
+```
 
 ## What's not built yet
 
@@ -165,8 +181,10 @@ raw SEC/Yahoo data to a clean analytical table, works end to end.
   section the same way other filers do, a known gap, not a crash), but the
   mart column that would compute a year-over-year difference from it hasn't
   been built yet.
-- **A real pipeline schedule** — the DAG currently only runs when manually
-  triggered (`schedule=None`), so the warehouse doesn't refresh itself.
+- **A real pipeline schedule** — the DAG currently only *starts* when
+  manually triggered (`schedule=None`); once triggered, everything through
+  the star-schema rebuild is automatic (see Step 4), but nothing kicks off
+  that trigger on its own yet (e.g. daily after market close).
 - **The AI agent layer** — the original project vision includes a
   multi-agent system (research → bull case → bear case → judge) that reads
   from `fct_company_health` and similar tables to produce an actual
