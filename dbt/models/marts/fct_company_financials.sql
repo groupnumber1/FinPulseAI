@@ -30,6 +30,12 @@ companies as (
 
 ),
 
+risk_changes as (
+
+    select * from {{ ref('int_risk_factor_changes') }}
+
+),
+
 -- Long -> wide: one column per metric, for the filing's own period end.
 pivoted as (
 
@@ -125,6 +131,10 @@ joined as (
         prior_periods.revenue_prior_year,
         prior_periods.net_income_prior_year,
 
+        -- 10-K rows only: Item 1A word-count change vs the prior 10-K
+        risk_changes.risk_language_delta,
+        risk_changes.risk_text_changed,
+
         -- provenance
         pivoted.revenue_concept,
         pivoted.equity_concept,
@@ -143,6 +153,8 @@ joined as (
     left join prior_periods
         on filings.cik = prior_periods.cik
         and filings.period_end_date = prior_periods.period_end
+    left join risk_changes
+        on filings.accession_no = risk_changes.accession_no
 
 )
 

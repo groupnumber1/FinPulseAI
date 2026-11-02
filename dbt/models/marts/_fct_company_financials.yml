@@ -72,5 +72,13 @@ models:
         description: Revenue vs the same fiscal quarter a year earlier.
       - name: net_income_growth_yoy
         description: Net income vs a year earlier. NULL when prior-year net income <= 0 (growth from a loss is not meaningful).
+      - name: risk_language_delta
+        description: >
+          10-K rows only - relative change in the Item 1A (Risk Factors) word
+          count vs the company's prior 10-K (+0.12 = the section grew 12%).
+          NULL on 10-Q rows, for a company's first 10-K, or when Item 1A
+          couldn't be extracted.
+      - name: risk_text_changed
+        description: 10-K rows only - true when the Risk Factors text differs from the prior 10-K.
       - name: has_negative_equity
         description: True when equity <= 0 (e.g. Boeing 2020-2025), which is why leverage ratios are NULL.

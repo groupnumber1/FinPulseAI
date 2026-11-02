@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_risk_factors
+    description: >
+      10-K Item 1A "Risk Factors" text, one row per 10-K. Feeds
+      int_risk_factor_changes and, later, the RAG index.
+
+    columns:
+      - name: accession_no
+        description: The 10-K this text came from. Primary key.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sec_filings')
+                field: accession_no
+      - name: ticker
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [AAPL, MSFT, COST, V, BA, DIS, PTON, CCL, CVNA, INTC, W, TGT]
+      - name: risk_text
+        description: Item 1A section text extracted from the 10-K's primary HTML document.
+        data_tests:
+          - not_null
+      - name: risk_text_words
+        description: Word count of risk_text (whitespace-separated tokens).
+      - name: content_hash
+        description: SHA-256 of risk_text; identical hashes mean identical text.

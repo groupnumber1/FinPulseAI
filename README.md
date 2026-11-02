@@ -2,7 +2,7 @@
 
 Company financial-health analysis built on **SEC EDGAR filings, XBRL financial facts, and daily market data**.
 
-**Current phase: warehouse modeling.** An Airflow pipeline pulls SEC and Yahoo Finance data for 12 companies, validates it, and loads it into Snowflake raw tables (239 filings, ~8,000 XBRL facts, ~15,000 price rows, idempotent MERGEs). A dbt project then turns those raw tables into a tested Kimball star schema (Bronze → Silver → Gold): 11 models, 3 seeds and 95 data tests, all passing. See [dbt/README.md](dbt/README.md). Later phases (MCP tools, agents, API, UI) build on the Gold tables.
+**Current phase: warehouse modeling.** An Airflow pipeline pulls SEC and Yahoo Finance data for 12 companies, validates it, and loads it into Snowflake raw tables (239 filings, ~8,000 XBRL facts, ~15,000 price rows, idempotent MERGEs). A dbt project then turns those raw tables into a tested Kimball star schema (Bronze → Silver → Gold): 13 models, 3 seeds and 102 data tests, all passing. See [dbt/README.md](dbt/README.md). Later phases (MCP tools, agents, API, UI) build on the Gold tables.
 
 **Company universe:** AAPL, MSFT, COST, V, BA, DIS, PTON, CCL, CVNA, INTC, W, TGT
 
@@ -257,9 +257,9 @@ Every row also carries `source_url` and `extracted_at`.
 ---
 
 ## Next steps
-1. Close XBRL coverage gaps: some companies tag cash and long-term debt with concepts not yet in `XBRL_CONCEPTS` (e.g. Target has no cash values) - add them to `src/extract/config.py` and `dbt/seeds/standard_metric_map.csv`, then re-run the DAG
-2. Run `dbt build` from Airflow after `load_to_snowflake`
-3. `sec_edgar.extract_risk_factors`: 10-K Item 1A text, loaded into `RAW_RISK_FACTORS` (feeds the filing-change and RAG layers)
+1. Run the DAG once (all 12 tickers) to load the new cash/debt concepts and the first Item 1A risk-factor text; `run_dbt` then rebuilds the warehouse. Afterwards, re-enable freshness for `raw_risk_factors` in `dbt/models/staging/_sources.yml`
+2. Merge `Data-Engineering` into `main`, then build the shared schemas from `main` with `dbt build --target prod`
+3. Passage-level filing-change detection (new / modified / removed risk disclosures) and the RAG index on `stg_risk_factors`
 4. Share-count / market-cap tolerance cross-checks in `validate/validation.py` (needs `yf.Ticker(t).info`)
 5. Decide the production schedule (e.g. daily after market close)
 

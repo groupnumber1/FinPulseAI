@@ -5,30 +5,39 @@ models:
     description: >
       One row per company. Identity (CIK, ticker, SEC name) from the latest
       filing; display name and GICS sector from the company_reference seed.
+      Tickers with prices but no filings yet are included (CIK empty) so
+      their prices aren't dropped from fct_daily_price.
 
     columns:
       - name: company_key
-        description: Surrogate key (hash of CIK). Fact tables join on this.
+        description: Surrogate key (hash of CIK, or of the ticker until a filing provides the CIK). Fact tables join on this.
         data_tests:
           - unique
           - not_null
       - name: cik
-        description: SEC Central Index Key, 10-digit zero-padded. Natural key.
+        description: SEC Central Index Key, 10-digit zero-padded. Natural key. Empty only for a ticker with no filings yet.
         data_tests:
           - unique
-          - not_null
       - name: ticker
         data_tests:
           - unique
           - not_null
       - name: display_name
-        description: Clean name for the UI, e.g. Boeing.
+        description: Clean name for the UI from company_reference, e.g. Boeing; falls back to the SEC name or ticker.
         data_tests:
-          # Fails if a company is ingested without a company_reference row.
           - not_null
       - name: sec_company_name
         description: Name exactly as SEC reports it, e.g. BOEING CO.
       - name: sector
-        description: GICS sector.
+        description: GICS sector from company_reference.
+      - name: has_reference_data
+        description: False when the ticker has no row in seeds/company_reference.csv (no curated name or sector).
         data_tests:
-          - not_null
+          # Warn, don't fail: a new ticker should get a reference row, but its
+          # data shouldn't be blocked until someone adds one.
+          - accepted_values:
+              arguments:
+                values: [true]
+                quote: false
+              config:
+                severity: warn

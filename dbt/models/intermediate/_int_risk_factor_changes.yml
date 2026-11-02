@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: int_risk_factor_changes
+    description: >
+      Each 10-K's Item 1A compared with the same company's previous 10-K:
+      word counts, words added, whether the text changed at all, and
+      risk_language_delta (relative change in word count).
+
+    columns:
+      - name: accession_no
+        data_tests:
+          - unique
+          - not_null
+      - name: prior_accession_no
+        description: The company's previous 10-K with risk-factor text. Null for its first one in the window.
+      - name: risk_language_delta
+        description: risk_text_words / prior_risk_text_words - 1. +0.12 means the section grew 12%.
+      - name: risk_text_changed
+        description: True when the text differs from the prior 10-K (content hashes differ); null when there is no prior.

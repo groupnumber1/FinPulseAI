@@ -9,14 +9,17 @@ flowchart LR
         R1[raw_market_prices]
         R2[raw_sec_filings]
         R3[raw_xbrl_facts]
+        R4[raw_risk_factors]
     end
     subgraph Silver["ANALYTICS_STAGING / _INTERMEDIATE"]
         S1[stg_market_prices]
         S2[stg_sec_filings]
         S3[stg_xbrl_facts]
+        S4[stg_risk_factors]
         I1[int_xbrl_facts_dedup]
         I2[int_quarterly_metrics]
         I3[int_fiscal_quarters]
+        I4[int_risk_factor_changes]
     end
     subgraph Gold["ANALYTICS_MARTS"]
         D1[dim_company]
@@ -31,6 +34,7 @@ flowchart LR
     R2 --> S2 --> D1
     R3 --> S3 --> I1 --> I2 --> F2
     S2 --> I3 --> F2
+    R4 --> S4 --> I4 --> F2
     SEEDS --> I1 & I2 & D1
     D1 & D2 --> F1 & F2
     F1 & F2 --> H
@@ -92,6 +96,8 @@ says so in its comments.
 | Disney mislabels FY2022 10-Qs as "FY"; Target names fiscal years by start year | Quarter from position since fiscal year end; year from 10-K labels | `int_fiscal_quarters` |
 | Negative equity (Boeing, Wayfair, Peloton, Carvana) makes leverage ratios misleading | Debt-to-equity and ROE NULL when equity ≤ 0, with `has_negative_equity` flag | `fct_company_financials` |
 | Missing data (Visa's latest 10-Q has no facts yet) | NULL, never 0; `metrics_reported` shows coverage | `fct_company_financials` |
+| A ticker with prices but no filings would lose its prices (no company_key) | Include price-only tickers in the dimension, keyed by ticker until a CIK exists | `dim_company` |
+| Risk Factors only appear in full in 10-Ks; some layouts can't be parsed (Intel) | Compare each 10-K with the company's prior one; `risk_language_delta` = word-count change, NULL when missing | `int_risk_factor_changes` |
 
 ## Cross-checks (warn-level tests)
 
@@ -108,5 +114,5 @@ row to `seeds/xbrl_fact_exclusions.csv` with the reason.
 ## Known gaps
 
 - Some companies tag cash and long-term debt with concepts the extractor doesn't pull yet (e.g. Target has no cash values, Intel has 6 of 19). Fix at ingestion (`src/extract/config.py`) and add the concept to `standard_metric_map.csv`.
-- `RAW_RISK_FACTORS` is empty until the Item 1A extractor exists; its freshness check is disabled until then.
+- `RAW_RISK_FACTORS` fills on the first Airflow run with the Item 1A extractor (Mycline); re-enable its freshness check in `_sources.yml` after that run. Intel's recent 10-Ks don't parse (known layout gap), so Intel has no risk_language_delta.
 - Shares outstanding is cover-page data (dated at filing, not quarter end) and isn't modeled yet.

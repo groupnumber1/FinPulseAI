@@ -188,4 +188,7 @@ from the original design, decided during the build:
 - `FACT_COMPANY_FINANCIALS` is one row per fiscal quarter (see above) and
   adds `long_term_debt`, `operating_cash_flow`, `eps_diluted`, QoQ growth and
   provenance columns; `debt_to_equity` and `roe` are NULL when equity <= 0.
-- `risk_language_delta` waits for `RAW_RISK_FACTORS`.
+- `risk_language_delta` is built from 10-K Item 1A text: relative change in word
+  count vs the prior 10-K (`int_risk_factor_changes`), on 10-K (Q4) rows only.
+- `DIM_COMPANY` also keeps tickers that have prices but no filings yet, so
+  `FACT_DAILY_PRICE` never drops rows.
