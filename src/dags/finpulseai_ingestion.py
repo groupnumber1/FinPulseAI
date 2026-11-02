@@ -1,9 +1,9 @@
 """FinPulseAI ingestion DAG.
 
 Flow:
-    extract_sec (filings + XBRL) ─┐
-                                  ├─> validate_and_cross_check ─> load_to_snowflake (MERGE)
-    extract_market (yfinance) ────┘
+    extract_sec (filings + XBRL + risk factors) ─┐
+                                                  ├─> validate_and_cross_check ─> load_to_snowflake (MERGE)
+    extract_market (yfinance) ────────────────────┘
 
 The two extract branches run in parallel and write CSVs to
 data/raw/<run_id>/<TICKER>/ (see extract/storage.py); only file paths go
@@ -66,7 +66,7 @@ def finpulseai_ingestion():
 
     @task
     def extract_sec() -> dict:
-        """Filings + XBRL facts per ticker -> CSV. Risk factors (Item 1A) are a TODO."""
+        """Filings + XBRL facts + risk factors (Item 1A, 10-Ks only) per ticker -> CSV."""
         from extract import sec_edgar, storage
 
         tickers, run_id = _run_tickers()
@@ -76,9 +76,11 @@ def finpulseai_ingestion():
             try:
                 filings = sec_edgar.extract_filings(ticker)
                 facts = sec_edgar.extract_xbrl_facts(ticker)
+                risk_factors = sec_edgar.extract_risk_factors(ticker, filings=filings)
                 results[ticker] = {
                     "sec_filings": {"path": storage.write_rows(filings, folder, ticker, "sec_filings"), "rows": len(filings)},
                     "xbrl_facts": {"path": storage.write_rows(facts, folder, ticker, "xbrl_facts"), "rows": len(facts)},
+                    "risk_factors": {"path": storage.write_rows(risk_factors, folder, ticker, "risk_factors"), "rows": len(risk_factors)},
                 }
             except Exception as e:
                 logger.exception("SEC extraction failed for %s", ticker)
@@ -117,11 +119,13 @@ def finpulseai_ingestion():
                 filings = validation.validate_filings(sec[ticker]["sec_filings"]["path"], ticker)
                 xbrl = validation.validate_xbrl(sec[ticker]["xbrl_facts"]["path"], ticker)
                 prices = validation.validate_prices(market[ticker]["market_prices"]["path"], ticker)
+                validation.validate_risk_factors(sec[ticker]["risk_factors"]["path"], ticker)
                 warnings[ticker] = validation.cross_check(ticker, filings, xbrl, prices)
                 validated[ticker] = {
                     "sec_filings": sec[ticker]["sec_filings"]["path"],
                     "xbrl_facts": sec[ticker]["xbrl_facts"]["path"],
                     "market_prices": market[ticker]["market_prices"]["path"],
+                    "risk_factors": sec[ticker]["risk_factors"]["path"],
                 }
             except validation.ValidationError as e:
                 logger.exception("Validation failed for %s", ticker)
@@ -138,8 +142,7 @@ def finpulseai_ingestion():
     @task
     def load_to_snowflake(validated: dict) -> dict:
         """MERGE each ticker's validated CSVs into RAW_SEC_FILINGS, RAW_XBRL_FACTS,
-        RAW_MARKET_PRICES. (RAW_RISK_FACTORS is loaded once extract_risk_factors
-        is implemented.) One connection for the whole task."""
+        RAW_MARKET_PRICES, RAW_RISK_FACTORS. One connection for the whole task."""
         import pandas as pd
 
         from load import snowflake_loader as sf
@@ -148,15 +151,24 @@ def finpulseai_ingestion():
             "sec_filings": "RAW_SEC_FILINGS",
             "xbrl_facts": "RAW_XBRL_FACTS",
             "market_prices": "RAW_MARKET_PRICES",
+            "risk_factors": "RAW_RISK_FACTORS",
         }
+        def _read_records(path: str) -> list[dict]:
+            # risk_factors.csv can be legitimately empty (no 10-K matched the
+            # Item 1A heading patterns) - pandas errors on a columnless empty
+            # file, so treat that as zero rows rather than a failure.
+            try:
+                return pd.read_csv(path).to_dict("records")
+            except pd.errors.EmptyDataError:
+                return []
+
         conn = sf.get_connection()
         try:
             merged = {}
             for ticker, paths in validated.items():
                 merged[ticker] = {
-                    dataset: sf.merge_rows(conn, table, pd.read_csv(path).to_dict("records"))
+                    dataset: sf.merge_rows(conn, table, _read_records(paths[dataset]))
                     for dataset, table in table_for.items()
-                    for path in [paths[dataset]]
                 }
                 logger.info("%s: loaded %s", ticker, merged[ticker])
             return merged
