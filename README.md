@@ -218,6 +218,8 @@ uv run --env-file ../.env dbt build        # seeds + models + tests, in dependen
 ```
 Run dbt from inside `dbt/`; `--env-file ../.env` supplies the Snowflake connection (dbt reads it via `env_var()` in `dbt/profiles.yml`). Details in [dbt/README.md](dbt/README.md).
 
+**Everyone builds into their own schemas.** Set `SNOWFLAKE_ANALYTICS_SCHEMA=ANALYTICS_<YOURNAME>` in your `.env`; the default `dev` target then builds into `ANALYTICS_<YOURNAME>_STAGING` / `_INTERMEDIATE` / `_MARTS` / `_SEEDS`. The shared `ANALYTICS_*` schemas are production and are built only from `main` with `dbt build --target prod`. (We share one Snowflake login, so without this, whoever ran dbt last overwrote the other person's tables.)
+
 ### 7. Streamlit viewer (optional)
 ```bash
 uv sync

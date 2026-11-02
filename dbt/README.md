@@ -51,6 +51,17 @@ uv run --env-file ../.env dbt docs generate && uv run --env-file ../.env dbt doc
 `profiles.yml` lives in this folder and reads every connection setting with
 `env_var()`, so it contains no secrets and is committed.
 
+### Dev vs prod
+
+| Target | Builds into | Who / when |
+|---|---|---|
+| `dev` (default) | `ANALYTICS_<YOURNAME>_STAGING`, `_INTERMEDIATE`, `_MARTS`, `_SEEDS` | Each developer, any branch. Set `SNOWFLAKE_ANALYTICS_SCHEMA=ANALYTICS_<YOURNAME>` in `.env`. |
+| `prod` | `ANALYTICS_STAGING`, `_INTERMEDIATE`, `_MARTS`, `_SEEDS` | Only from `main`: `dbt build --target prod` (later run by Airflow). |
+
+Why: the team shares one Snowflake service login, so two people building
+into the same schema silently replace each other's tables. Personal dev
+schemas make that impossible; the shared schemas only ever hold what's on `main`.
+
 ## Layers
 
 | Layer | Schema | Materialized | Rule |

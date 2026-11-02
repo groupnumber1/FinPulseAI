@@ -1,12 +1,14 @@
 """FinPulseAI - Streamlit viewer for the dbt Gold layer.
 
-Reads live from Snowflake (ANALYTICS_MARTS, built by `dbt build`) using the
+Reads live from Snowflake (the <SNOWFLAKE_ANALYTICS_SCHEMA>_MARTS schema built by
+`dbt build`, e.g. ANALYTICS_NSARVEPALLI_MARTS in dev) using the
 SNOWFLAKE_* vars in .env and the same key-pair login as the loader.
 
 Run from the repo root:  uv run streamlit run src/view/app.py
 
 TODO (later phases): verdict display (bull / bear / confidence) and follow-up chat.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -23,7 +25,11 @@ load_dotenv()
 
 st.set_page_config(page_title="FinPulseAI", layout="wide")
 
-MARTS = "ANALYTICS_MARTS"
+# Same base schema dbt builds into (dev: ANALYTICS_<NAME>, prod: ANALYTICS).
+BASE = os.getenv("SNOWFLAKE_ANALYTICS_SCHEMA", "ANALYTICS")
+MARTS = f"{BASE}_MARTS"
+INTERMEDIATE = f"{BASE}_INTERMEDIATE"
+SEEDS = f"{BASE}_SEEDS"
 CACHE_SECONDS = 600
 
 
@@ -205,9 +211,9 @@ st.divider()
 st.subheader("Data quality (live)")
 dq = query(f"""
     select
-        (select count(*) from ANALYTICS_INTERMEDIATE.INT_XBRL_FACTS_DEDUP where was_restated) as restated_periods,
-        (select count(*) from ANALYTICS_SEEDS.XBRL_FACT_EXCLUSIONS) as excluded_facts,
-        (select count(*) from ANALYTICS_INTERMEDIATE.INT_QUARTERLY_METRICS where is_derived) as derived_values,
+        (select count(*) from {INTERMEDIATE}.INT_XBRL_FACTS_DEDUP where was_restated) as restated_periods,
+        (select count(*) from {SEEDS}.XBRL_FACT_EXCLUSIONS) as excluded_facts,
+        (select count(*) from {INTERMEDIATE}.INT_QUARTERLY_METRICS where is_derived) as derived_values,
         (select count_if(has_negative_equity) from {MARTS}.FCT_COMPANY_FINANCIALS) as negative_equity_quarters,
         (select count_if(metrics_reported = 0) from {MARTS}.FCT_COMPANY_FINANCIALS) as empty_filings
 """).iloc[0]
@@ -219,7 +225,7 @@ c[3].metric("Negative-equity quarters", int(dq.negative_equity_quarters), help="
 c[4].metric("Filings without XBRL facts", int(dq.empty_filings))
 
 st.markdown("**Reviewed exclusions**")
-st.dataframe(query("select * from ANALYTICS_SEEDS.XBRL_FACT_EXCLUSIONS"), hide_index=True, width="stretch")
+st.dataframe(query(f"select * from {SEEDS}.XBRL_FACT_EXCLUSIONS"), hide_index=True, width="stretch")
 
 st.markdown("**Metric coverage** - quarters with a value, per company (gaps are concepts not yet ingested)")
 coverage = query(f"""
