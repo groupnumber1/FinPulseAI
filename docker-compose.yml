@@ -17,6 +17,13 @@ x-airflow-env: &airflow-env
   FINPULSEAI_DATA_DIR: /opt/airflow/data
   # Where the key is mounted below; overrides the host path set in .env.
   SNOWFLAKE_PRIVATE_KEY_PATH: /opt/airflow/snowflake_rsa_key.p8
+  # dbt project + profiles.yml, mounted below - the ingestion DAG's run_dbt
+  # task rebuilds the star schema right after load_to_snowflake.
+  DBT_PROJECT_DIR: /opt/airflow/dbt
+  DBT_PROFILES_DIR: /opt/airflow/dbt
+  # dev builds your personal schemas (SNOWFLAKE_ANALYTICS_SCHEMA in .env);
+  # set DBT_TARGET=prod only where Airflow runs code from main.
+  DBT_TARGET: ${DBT_TARGET:-dev}
   # Fixed local login (simple auth manager) from AIRFLOW_ADMIN_USER / _PASSWORD.
   AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-airflow}
   AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-airflow}
@@ -57,6 +64,7 @@ services:
       - ./data/airflow/logs:/opt/airflow/logs
       - ./data:/opt/airflow/data          # extracted files land here
       - ./snowflake_rsa_key.p8:/opt/airflow/snowflake_rsa_key.p8:ro
+      - ./dbt:/opt/airflow/dbt
     depends_on:
       airflow-db:
         condition: service_healthy

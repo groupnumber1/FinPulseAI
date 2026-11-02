@@ -1,22 +1,20 @@
 """SEC EDGAR extraction.
 
-Endpoints (all JSON, all through http_client so every request carries
+Endpoints (all through http_client so every request carries
 SEC_EDGAR_USER_AGENT and stays under SEC's 10 req/sec limit):
-- https://www.sec.gov/files/company_tickers.json            ticker -> CIK
-- https://data.sec.gov/submissions/CIK##########.json         filing history
-- https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json   XBRL facts
-
-TODO (next): extract_risk_factors - download the 10-K primary document and cut
-Item 1A with BeautifulSoup + regex (from the "Item 1A" heading to "Item 1B" /
-"Item 2", skipping the table-of-contents match). Wrap rows with
-provenance.with_provenance(row, url, risk_text). Only consider Docling if that
-fails on too many filings.
+- https://www.sec.gov/files/company_tickers.json            ticker -> CIK (JSON)
+- https://data.sec.gov/submissions/CIK##########.json         filing history (JSON)
+- https://data.sec.gov/api/xbrl/companyfacts/CIK##########.json   XBRL facts (JSON)
+- each filing's primary_doc_url (from extract_filings)        Item 1A text (HTML)
 """
 import logging
+import re
 from datetime import date, timedelta
 
+from bs4 import BeautifulSoup
+
 from extract.config import FILING_FORMS, LOOKBACK_YEARS, XBRL_CONCEPTS
-from extract.http_client import sec_get_json
+from extract.http_client import sec_get_json, sec_get_text
 from extract.provenance import with_provenance
 
 logger = logging.getLogger(__name__)
@@ -144,6 +142,104 @@ def extract_xbrl_facts(ticker: str) -> list[dict]:
     return rows
 
 
-def extract_risk_factors(ticker: str, accession_no: str) -> str:
-    """TODO: download the filing document and extract Item 1A text (see module docstring)."""
-    raise NotImplementedError
+def _flex(word: str) -> str:
+    """Regex for `word` tolerant of stray whitespace between its letters.
+
+    SEC HTML sometimes splits a single word across adjacent inline tags
+    (e.g. a style change mid-word); get_text() then inserts a separator
+    right in the middle of it, turning "RISK" into "RIS\\nK". \\s* between
+    every letter absorbs that without over-matching normal text.
+    """
+    return r"\s*".join(re.escape(ch) for ch in word)
+
+
+# Headings vary in punctuation between "Item 1A" and "Risk Factors" - a
+# period, a colon, a hyphen, or an en/em dash - so the separator is a
+# character class rather than a fixed string.
+_SEP = r"\s*[.:\-–—]*\s*"
+_RISK_FACTORS_START_RE = re.compile(
+    rf"item{_SEP}1\s*a{_SEP}{_flex('risk')}\s*{_flex('factors')}", re.IGNORECASE
+)
+_RISK_FACTORS_END_RE = re.compile(
+    rf"item{_SEP}1\s*b{_SEP}{_flex('unresolved')}\s*{_flex('staff')}\s*{_flex('comments')}"
+    rf"|item{_SEP}2{_SEP}{_flex('properties')}",
+    re.IGNORECASE,
+)
+# A real Item 1A section runs for pages; a table-of-contents match is just a
+# heading immediately followed by the next heading. Below this, treat it as
+# a false positive rather than real text.
+MIN_RISK_TEXT_CHARS = 500
+
+
+def _extract_item_1a(html: str) -> str | None:
+    """Pull the Item 1A "Risk Factors" section out of a 10-K's primary document.
+
+    The heading "Item 1A" appears at least twice: once in the table of
+    contents (immediately followed by the next heading, since there's no
+    body text between TOC entries) and once for the real section. We pair
+    every start heading with the next end heading after it and keep the
+    pair with the most text between them - the real section has far more
+    content between its headings than a TOC entry does.
+
+    Known gap: some filers (e.g. Intel's recent 10-Ks) never put "Item 1A."
+    directly before the body heading at all - only a repeating page-header
+    string ("Risk Factors and Other Key Information") marks the section, and
+    the only "Item 1A" text in the whole document is in an index at the very
+    end. That's a different enough document structure that it isn't worth a
+    bespoke parser for one filer; returns None and the pipeline logs a
+    warning and moves on (same policy as a missing XBRL concept).
+    """
+    text = BeautifulSoup(html, "html.parser").get_text("\n")
+
+    starts = [m.start() for m in _RISK_FACTORS_START_RE.finditer(text)]
+    ends = [m.start() for m in _RISK_FACTORS_END_RE.finditer(text)]
+    if not starts or not ends:
+        return None
+
+    best_span = None
+    for s in starts:
+        e = next((e for e in ends if e > s), None)
+        if e is not None and (best_span is None or (e - s) > (best_span[1] - best_span[0])):
+            best_span = (s, e)
+    if best_span is None:
+        return None
+
+    section = re.sub(r"\n{3,}", "\n\n", text[best_span[0]:best_span[1]].strip())
+    return section if len(section) >= MIN_RISK_TEXT_CHARS else None
+
+
+def extract_risk_factors(ticker: str, filings: list[dict] | None = None) -> list[dict]:
+    """Item 1A "Risk Factors" text for every 10-K in the lookback window.
+
+    Only 10-Ks, not 10-Qs: a 10-Q only has to disclose *material changes* to
+    risk factors (often just "No material changes"), so there's no full
+    section to extract most quarters.
+
+    Pass the already-fetched `filings` (from extract_filings) to avoid
+    re-hitting the submissions endpoint; otherwise it's fetched here.
+    """
+    if filings is None:
+        filings = extract_filings(ticker)
+
+    annual_filings = [f for f in filings if f["form"] == "10-K"]
+    rows = []
+    for f in annual_filings:
+        url = f["primary_doc_url"]
+        try:
+            risk_text = _extract_item_1a(sec_get_text(url))
+        except Exception:
+            logger.exception("%s: failed to fetch/parse risk factors for %s", ticker, f["accession_no"])
+            continue
+        if risk_text is None:
+            logger.warning("%s: could not locate Item 1A in %s (%s)", ticker, f["accession_no"], url)
+            continue
+        rows.append(with_provenance({
+            "accession_no": f["accession_no"],
+            "ticker": ticker.upper(),
+            "filed_date": f["filed_date"],
+            "risk_text": risk_text,
+        }, source_url=url, content=risk_text))
+
+    logger.info("%s: risk factors extracted for %d/%d 10-K filing(s)",
+                ticker, len(rows), len(annual_filings))
+    return rows
