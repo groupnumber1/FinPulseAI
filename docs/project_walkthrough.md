@@ -37,7 +37,13 @@ extraction tasks in parallel, for each of the 12 companies:
   APIs to pull a company's filing history (10-Ks and 10-Qs) and every XBRL
   financial fact ever reported in those filings. SEC's data is "long"
   format — one row per (company, financial concept, time period, filing) —
-  not a ready-to-use table yet.
+  not a ready-to-use table yet. It also downloads each 10-K's full document
+  and extracts the **"Item 1A: Risk Factors"** section — the plain-English
+  text where a company describes what could hurt its business — using
+  BeautifulSoup + regex to find the real section heading and tell it apart
+  from its entry in the table of contents. (10-Qs are skipped here: they
+  only have to disclose *material changes* to risk factors, often just "no
+  material changes," so there's rarely a full section to extract.)
 - **`extract_market`** (`src/extract/market_data.py`) — pulls daily price
   history via the `yfinance` library.
 
@@ -56,9 +62,8 @@ pipeline for that company; soft issues are logged as warnings.
 Validated CSVs get **merged** (upserted — insert new rows, update changed
 ones, never duplicate) into four raw tables in Snowflake:
 `RAW_SEC_FILINGS`, `RAW_XBRL_FACTS`, `RAW_MARKET_PRICES`, and
-`RAW_RISK_FACTORS` (this last one is still empty — see "What's not built
-yet" below). These tables are a **straight copy** of what the sources
-handed over — not yet organized for easy analysis.
+`RAW_RISK_FACTORS`. These tables are a **straight copy** of what the
+sources handed over — not yet organized for easy analysis.
 
 Authentication to Snowflake uses a private/public key pair (not a password —
 some Snowflake accounts don't support password login), configured via
@@ -153,11 +158,13 @@ raw SEC/Yahoo data to a clean analytical table, works end to end.
 
 ## What's not built yet
 
-- **Risk factor text extraction** (`extract_risk_factors()` in
-  `sec_edgar.py`) — every 10-K has an "Item 1A: Risk Factors" section in
-  plain text; this isn't pulled yet, so `RAW_RISK_FACTORS` is empty and
-  `fct_company_financials.risk_language_delta` (how much a company's risk
-  language changed between filings) is always null.
+- **`fct_company_financials.risk_language_delta`** (how much a company's risk
+  language changed between filings) — the underlying text is now extracted
+  into `RAW_RISK_FACTORS` (see Step 1 and Step 3 above; verified working for
+  11 of the 12 companies — Intel's own 10-K template doesn't mark the
+  section the same way other filers do, a known gap, not a crash), but the
+  mart column that would compute a year-over-year difference from it hasn't
+  been built yet.
 - **A real pipeline schedule** — the DAG currently only runs when manually
   triggered (`schedule=None`), so the warehouse doesn't refresh itself.
 - **The AI agent layer** — the original project vision includes a
