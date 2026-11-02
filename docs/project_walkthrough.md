@@ -105,6 +105,11 @@ remember to run it by hand.
 
 - **Marts** — the final, query-ready **star schema** (explained below).
 
+For a full, file-by-file explanation of everything under `dbt/` — including
+what each seed, model, schema file, and test actually does and why, with the
+reasoning behind each design choice — see
+[dbt_deep_dive.md](dbt_deep_dive.md).
+
 ### Step 5 — The star schema (the actual data warehouse)
 
 This is designed using **Kimball dimensional modeling**, a standard
