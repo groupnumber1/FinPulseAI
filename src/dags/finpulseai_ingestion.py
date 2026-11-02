@@ -2,7 +2,7 @@
 
 Flow:
     extract_sec (filings + XBRL + risk factors) ─┐
-                                                  ├─> validate_and_cross_check ─> load_to_snowflake (MERGE)
+                                                  ├─> validate_and_cross_check ─> load_to_snowflake (MERGE) ─> run_dbt (rebuild star schema)
     extract_market (yfinance) ────────────────────┘
 
 The two extract branches run in parallel and write CSVs to
@@ -175,9 +175,35 @@ def finpulseai_ingestion():
         finally:
             conn.close()
 
+    @task
+    def run_dbt(loaded: dict) -> str:
+        """Rebuild the star schema on top of what load_to_snowflake just
+        merged into RAW. `dbt build` runs models in dependency order and
+        their tests together, failing the task if either does.
+
+        `loaded` isn't used for anything but making this task depend on
+        load_to_snowflake finishing first.
+        """
+        import os
+        import subprocess
+
+        project_dir = os.environ["DBT_PROJECT_DIR"]
+        profiles_dir = os.environ.get("DBT_PROFILES_DIR", project_dir)
+
+        for cmd in (["dbt", "deps"], ["dbt", "build"]):
+            result = subprocess.run(
+                [*cmd, "--project-dir", project_dir, "--profiles-dir", profiles_dir],
+                capture_output=True, text=True,
+            )
+            logger.info(result.stdout)
+            if result.returncode != 0:
+                logger.error(result.stderr)
+                raise RuntimeError(f"`{' '.join(cmd)}` failed (exit {result.returncode})")
+        return "dbt build succeeded"
+
     sec = extract_sec()
     market = extract_market()
-    load_to_snowflake(validate_and_cross_check(sec, market))
+    run_dbt(load_to_snowflake(validate_and_cross_check(sec, market)))
 
 
 finpulseai_ingestion()

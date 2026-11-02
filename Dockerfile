@@ -15,3 +15,10 @@ RUN pip install --no-cache-dir --constraint "${AIRFLOW_CONSTRAINTS}" \
     yfinance \
     "snowflake-connector-python[pandas]" \
     python-dotenv
+
+# dbt-snowflake needs a newer certifi than Airflow's constraints file pins
+# (dbt-snowflake>=1.12 requires certifi>=2026.10.19; the constraint above
+# pins certifi==2025.8.3), so it's installed unconstrained, in its own
+# layer - same as how it resolves locally via pyproject.toml, which doesn't
+# go through Airflow's constraints at all.
+RUN pip install --no-cache-dir "dbt-snowflake>=1.12.4"
