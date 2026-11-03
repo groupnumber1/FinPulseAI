@@ -114,5 +114,5 @@ row to `seeds/xbrl_fact_exclusions.csv` with the reason.
 ## Known gaps
 
 - Some companies tag cash and long-term debt with concepts the extractor doesn't pull yet (e.g. Target has no cash values, Intel has 6 of 19). Fix at ingestion (`src/extract/config.py`) and add the concept to `standard_metric_map.csv`.
-- `RAW_RISK_FACTORS` fills on the first Airflow run with the Item 1A extractor (Mycline); re-enable its freshness check in `_sources.yml` after that run. Intel's recent 10-Ks don't parse (known layout gap), so Intel has no risk_language_delta.
+- `RAW_RISK_FACTORS` is loaded by the Item 1A extractor (Mycline) on every DAG run and has the same 7-day freshness check as the other sources. Intel's recent 10-Ks don't parse (known layout gap), so Intel has no risk_language_delta.
 - Shares outstanding is cover-page data (dated at filing, not quarter end) and isn't modeled yet.

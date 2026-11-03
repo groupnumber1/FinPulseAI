@@ -257,7 +257,7 @@ Every row also carries `source_url` and `extracted_at`.
 ---
 
 ## Next steps
-1. Run the DAG once (all 12 tickers) to load the new cash/debt concepts and the first Item 1A risk-factor text; `run_dbt` then rebuilds the warehouse. Afterwards, re-enable freshness for `raw_risk_factors` in `dbt/models/staging/_sources.yml`
+1. Pin `dbt-snowflake` in the Dockerfile to the version in `uv.lock`, so the Airflow image never picks up a dbt pre-release
 2. Merge `Data-Engineering` into `main`, then build the shared schemas from `main` with `dbt build --target prod`
 3. Passage-level filing-change detection (new / modified / removed risk disclosures) and the RAG index on `stg_risk_factors`
 4. Share-count / market-cap tolerance cross-checks in `validate/validation.py` (needs `yf.Ticker(t).info`)
