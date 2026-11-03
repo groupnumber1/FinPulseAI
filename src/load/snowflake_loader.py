@@ -57,8 +57,11 @@ def _load_private_key(path: str, passphrase: str | None) -> bytes:
     )
 
 
-def get_connection():
-    """Open a Snowflake connection from env vars, using key-pair auth."""
+def get_connection(role: str | None = None):
+    """Open a Snowflake connection from env vars, using key-pair auth.
+
+    `role` overrides SNOWFLAKE_ROLE, e.g. a read-only role for the app tools.
+    """
     missing = [v for v in REQUIRED_ENV_VARS if not os.getenv(v)]
     if missing:
         raise RuntimeError(f"Missing required Snowflake env var(s): {missing}")
@@ -71,7 +74,7 @@ def get_connection():
         account=os.environ["SNOWFLAKE_ACCOUNT"],
         user=os.environ["SNOWFLAKE_USER"],
         private_key=private_key,
-        role=os.environ["SNOWFLAKE_ROLE"],
+        role=role or os.environ["SNOWFLAKE_ROLE"],
         warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
         database=os.environ["SNOWFLAKE_DATABASE"],
         schema=os.getenv("SNOWFLAKE_RAW_SCHEMA", "RAW"),

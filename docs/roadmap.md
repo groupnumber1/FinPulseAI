@@ -9,6 +9,8 @@ true and verified against live data, not just once the code is written.
 ## How we work
 
 - **One branch per phase** (`agents/phase-2-tools`, etc.), cut from `main`.
+  (Exception: `agents/phase-2-tools` starts from `Data-Engineering`
+  because that PR isn't merged yet. Rebase it onto `main` once it is.)
   No direct pushes to `main`.
 - **Every phase merges by pull request**, reviewed by at least one teammate
   other than the author.
@@ -50,7 +52,7 @@ true and verified against live data, not just once the code is written.
 | [x] | `int_risk_factor_changes`: each 10-K's Item 1A word-count change vs. the company's previous 10-K | One row per 10-K; verified for AAPL (3 deltas from 4 10-Ks) | Nithya |
 | [x] | `fct_company_financials.risk_language_delta` populated for every company | 4 deltas for each of the 11 tickers with risk text (5 10-Ks each, the first has no predecessor); INTC null (documented gap) | Nithya |
 | [ ] | Passage-level change detection (new, modified and removed risk disclosures), not just a word count | Spot-checked by hand for 2 companies | |
-| [ ] | Write down the agent data contract: which mart tables and columns the tools are allowed to read | A short section in `dimensional_model.md`; tools in Phase 2 read nothing outside it | |
+| [x] | Write down the agent data contract: which mart tables and columns the tools are allowed to read | "Agent data contract" section in `dimensional_model.md`; the tools read nothing outside it | Shareena |
 
 ## Phase 2: Tool layer (MCP)
 
@@ -60,13 +62,13 @@ tools that run fixed, parameterized queries.
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
 | [ ] | Read-only Snowflake role for the app (`FINPULSEAI_APP_RO`: `SELECT` on the marts schema only). Right now everything runs as `ACCOUNTADMIN` | The tools connect with this role; an `INSERT` attempt from it fails | |
-| [ ] | `get_company_snapshot(ticker)`: one row from `fct_company_health` | Returns correct current values for all 12 tickers | |
-| [ ] | `get_financial_history(ticker, quarters)` | Returns the last N quarters from `fct_company_financials` | |
-| [ ] | `get_price_history(ticker, days)` | Returns OHLCV from `fct_daily_price` | |
-| [ ] | `get_risk_factors(ticker, year)` | Returns the stored Item 1A text plus its source filing URL | |
-| [ ] | Input safety: tickers validated against the 12-company list, every query parameterized (no string-built SQL) | Unit test showing a malicious ticker string is rejected | |
+| [x] | `get_company_snapshot(ticker)`: one row from `fct_company_health` | Correct for all 12 tickers; AAPL matches the Streamlit page | Shareena |
+| [x] | `get_financial_history(ticker, quarters)` | Returns the last N quarters for all 12 tickers | Shareena |
+| [x] | `get_price_history(ticker, days)`, plus `list_companies()` | Returns OHLCV for all 12 tickers | Shareena |
+| [ ] | ~~`get_risk_factors(ticker, year)`~~ moved to Phase 3: the full text is ~70k characters, too long to hand an LLM whole, so it's served as retrieved passages instead | Covered by `search_risk_factors` in Phase 3 | |
+| [x] | Input safety: tickers validated against the 12-company list, every query parameterized (no string-built SQL) | Unit tests reject SQL-injection tickers before any query runs | Shareena |
 | [ ] | Expose the tools as an MCP server | An MCP client can list and call all the tools | |
-| [ ] | `pytest` suite for the tools | Runs green locally | |
+| [x] | Unit tests for the tools (`tests/`, stdlib `unittest`; pytest runs them too) | `uv run python -m unittest discover tests`: 6 of 6 pass | Shareena |
 
 ## Phase 3: Retrieval over risk factors (RAG)
 
