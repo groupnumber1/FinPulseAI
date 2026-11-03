@@ -192,3 +192,28 @@ from the original design, decided during the build:
   count vs the prior 10-K (`int_risk_factor_changes`), on 10-K (Q4) rows only.
 - `DIM_COMPANY` also keeps tickers that have prices but no filings yet, so
   `FACT_DAILY_PRICE` never drops rows.
+
+## Agent data contract
+
+The agent layer reads the warehouse **only** through the tools in
+[src/tools/warehouse.py](../src/tools/warehouse.py), and those tools read
+**only** the tables and columns below, from `<SNOWFLAKE_ANALYTICS_SCHEMA>_MARTS`.
+Renaming or removing one of these columns breaks the agents, so a dbt change
+that touches them must update the tool (and its column list) in the same PR.
+
+| Tool | Reads | Columns |
+|---|---|---|
+| `list_companies` | `DIM_COMPANY` | `ticker`, `display_name`, `sector` |
+| `get_company_snapshot` | `FCT_COMPANY_HEALTH` | `SNAPSHOT_COLUMNS` in the tool: identity, latest quarter + its filing (`accession_no`, `filing_url`), figures, ratios, growth, `has_negative_equity`, latest price and `return_1y` |
+| `get_financial_history` | `FCT_COMPANY_FINANCIALS` | `FINANCIAL_HISTORY_COLUMNS`: per-quarter figures, ratios, growth, `risk_language_delta`, provenance |
+| `get_price_history` | `FCT_DAILY_PRICE` | `PRICE_COLUMNS`: OHLC, adjusted close, volume, `daily_return` |
+
+Rules the tools follow:
+- Every value the model sees comes with the filing it came from
+  (`accession_no`, `filing_url`), so the Verifier can check it.
+- NULL means unknown. The tools pass NULLs through and never fill them with
+  0, matching the warehouse.
+- Inputs are validated before any query runs, and every value is a bind
+  parameter. The model can't make a tool run arbitrary SQL.
+- Risk-factor *text* isn't in the contract yet. It arrives with the retrieval
+  tool in Phase 3, reading a dedicated model over `stg_risk_factors`.

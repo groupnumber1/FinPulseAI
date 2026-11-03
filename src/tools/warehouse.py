@@ -1,0 +1,155 @@
+"""Read-only warehouse tools for the agent layer (Phase 2 of docs/roadmap.md).
+
+Agents never write SQL. Each tool runs one fixed, parameterized query against
+the dbt marts and returns JSON-serializable data. Inputs are validated before
+any query runs: tickers against the company universe, numbers against bounds.
+
+The tables and columns read here are the agent data contract in
+docs/dimensional_model.md - change both together.
+
+Connects with SNOWFLAKE_APP_ROLE (a read-only role) when it's set, otherwise
+SNOWFLAKE_ROLE. Reads <SNOWFLAKE_ANALYTICS_SCHEMA>_MARTS, the same schema dbt
+builds into (personal in dev, ANALYTICS_MARTS in prod).
+"""
+import os
+import re
+import threading
+from datetime import date, datetime
+from decimal import Decimal
+
+from extract.config import TICKERS
+from load.snowflake_loader import get_connection
+
+MAX_QUARTERS = 20
+MAX_PRICE_DAYS = 365 * 5
+
+SNAPSHOT_COLUMNS = (
+    "ticker", "display_name", "sector",
+    "fiscal_label", "period_end_date", "filed_date", "accession_no", "filing_url",
+    "has_newer_filing_without_data", "newest_filing_label",
+    "revenue", "operating_income", "net_income", "operating_cash_flow", "cash",
+    "total_assets", "total_liabilities", "equity", "long_term_debt",
+    "current_ratio", "debt_to_equity", "operating_margin", "net_margin", "roe_quarterly",
+    "revenue_growth_yoy", "revenue_growth_qoq", "net_income_growth_yoy", "has_negative_equity",
+    "price_as_of", "adj_close_price", "return_1y",
+)
+
+FINANCIAL_HISTORY_COLUMNS = (
+    "fiscal_label", "fiscal_year", "fiscal_quarter", "period_end_date", "filed_date",
+    "form", "accession_no", "filing_url",
+    "revenue", "operating_income", "net_income", "eps_diluted", "operating_cash_flow",
+    "total_assets", "current_assets", "total_liabilities", "current_liabilities",
+    "equity", "cash", "long_term_debt",
+    "current_ratio", "debt_to_equity", "operating_margin", "net_margin", "roe_quarterly",
+    "revenue_growth_yoy", "revenue_growth_qoq", "net_income_growth_yoy", "has_negative_equity",
+    "risk_language_delta", "risk_text_changed", "metrics_reported", "derived_metrics",
+)
+
+PRICE_COLUMNS = (
+    "trade_date", "open_price", "high_price", "low_price", "close_price",
+    "adj_close_price", "volume", "daily_return",
+)
+
+_IDENTIFIER = re.compile(r"^[A-Z][A-Z0-9_]*$")
+_lock = threading.Lock()
+_conn = None
+
+
+class ToolInputError(ValueError):
+    """Invalid tool input (unknown ticker, out-of-range number). The message is
+    safe to return to the model so it can correct the call."""
+
+
+def _marts_schema() -> str:
+    base = os.getenv("SNOWFLAKE_ANALYTICS_SCHEMA", "ANALYTICS").upper()
+    # Interpolated as an identifier (identifiers can't be bind parameters), so
+    # it must be a plain name even though it comes from our own config.
+    if not _IDENTIFIER.match(base):
+        raise RuntimeError(f"SNOWFLAKE_ANALYTICS_SCHEMA is not a plain identifier: {base!r}")
+    return f"{base}_MARTS"
+
+
+def _ticker(value) -> str:
+    if not isinstance(value, str) or value.strip().upper() not in TICKERS:
+        raise ToolInputError(f"Unknown ticker {value!r}. Supported tickers: {', '.join(TICKERS)}")
+    return value.strip().upper()
+
+
+def _bounded_int(name: str, value, low: int, high: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise ToolInputError(f"{name} must be a whole number from {low} to {high}, got {value!r}")
+    return value
+
+
+def _jsonable(value):
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    return value
+
+
+def _connection():
+    global _conn
+    with _lock:
+        if _conn is None or _conn.is_closed():
+            _conn = get_connection(role=os.getenv("SNOWFLAKE_APP_ROLE"))
+        return _conn
+
+
+def _query(sql: str, params: dict) -> list[dict]:
+    cur = _connection().cursor()
+    try:
+        cur.execute(sql.format(marts=_marts_schema()), params)
+        columns = [c[0].lower() for c in cur.description]
+        return [{c: _jsonable(v) for c, v in zip(columns, row)} for row in cur.fetchall()]
+    finally:
+        cur.close()
+
+
+def list_companies() -> list[dict]:
+    """The companies the tools can answer about: ticker, name, sector."""
+    return _query(
+        "select ticker, display_name, sector from {marts}.DIM_COMPANY order by ticker",
+        {},
+    )
+
+
+def get_company_snapshot(ticker: str) -> dict:
+    """One company's latest quarter with data (figures, ratios, growth) plus its
+    latest price and 1-year return. Includes the filing's accession number and
+    URL so every figure can be cited."""
+    rows = _query(
+        f"select {', '.join(SNAPSHOT_COLUMNS)} from {{marts}}.FCT_COMPANY_HEALTH "
+        "where ticker = %(ticker)s",
+        {"ticker": _ticker(ticker)},
+    )
+    if len(rows) != 1:
+        raise RuntimeError(f"Expected 1 FCT_COMPANY_HEALTH row for {ticker}, got {len(rows)}")
+    return rows[0]
+
+
+def get_financial_history(ticker: str, quarters: int = 8) -> list[dict]:
+    """The most recent `quarters` fiscal quarters (newest first), one row per
+    filing, with figures, ratios, growth and the risk-language change on 10-Ks."""
+    return _query(
+        f"select {', '.join(FINANCIAL_HISTORY_COLUMNS)} from {{marts}}.FCT_COMPANY_FINANCIALS "
+        "where ticker = %(ticker)s order by period_end_date desc limit %(quarters)s",
+        {"ticker": _ticker(ticker), "quarters": _bounded_int("quarters", quarters, 1, MAX_QUARTERS)},
+    )
+
+
+def get_price_history(ticker: str, days: int = 90) -> list[dict]:
+    """Daily prices for the last `days` calendar days (oldest first)."""
+    return _query(
+        f"select {', '.join(PRICE_COLUMNS)} from {{marts}}.FCT_DAILY_PRICE "
+        "where ticker = %(ticker)s and trade_date >= dateadd(day, -%(days)s, current_date) "
+        "order by trade_date",
+        {"ticker": _ticker(ticker), "days": _bounded_int("days", days, 1, MAX_PRICE_DAYS)},
+    )
+
+
+TOOLS = {
+    fn.__name__: fn
+    for fn in (list_companies, get_company_snapshot, get_financial_history, get_price_history)
+}
