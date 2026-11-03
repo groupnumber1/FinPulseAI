@@ -244,6 +244,24 @@ uv run streamlit run src/view/app.py
 ```
 Opens at http://localhost:8501.
 
+### 8. Warehouse tools over MCP (agent layer)
+
+The agents read the warehouse only through four read-only tools in [src/tools/warehouse.py](src/tools/warehouse.py): `list_companies`, `get_company_snapshot`, `get_financial_history` and `get_price_history`. [src/tools/mcp_server.py](src/tools/mcp_server.py) serves them over MCP (stdio):
+```bash
+uv run python src/tools/mcp_server.py
+```
+To use them from an MCP client (Claude Code, Claude Desktop, an agent), register this server:
+```json
+{ "mcpServers": { "finpulseai-warehouse": {
+    "command": "uv", "args": ["run", "python", "src/tools/mcp_server.py"],
+    "cwd": "/absolute/path/to/finpulseai" } } }
+```
+It reads Snowflake settings from `.env`. Every result carries the filing it came from (`accession_no`, `filing_url`). Which columns the tools may read is the agent data contract in [docs/dimensional_model.md](docs/dimensional_model.md#agent-data-contract).
+
+For least privilege, run [src/load/create_app_role.sql](src/load/create_app_role.sql) once as `ACCOUNTADMIN`, then set `SNOWFLAKE_APP_ROLE=FINPULSEAI_APP_RO` in `.env`. The tools then connect with SELECT on the marts only.
+
+Tests (no Snowflake needed; the queries are mocked): `uv run python -m unittest discover tests`
+
 ---
 
 ## Data produced
