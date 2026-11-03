@@ -10,14 +10,40 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from extract import risk_passages as rp  # noqa: E402
+from extract.sec_edgar import _html_to_text  # noqa: E402
 
 BODY = "The company faces this risk because of many factors that could matter. " * 12  # ~860 chars
+
+
+class HtmlToText(unittest.TestCase):
+    def test_links_and_tagged_numbers_stay_inline(self):
+        html = ('<p>See <a href="#n20">Note 20\u2014Legal Matters</a> in '
+                '<span><ix:nonfraction>2024</ix:nonfraction></span> filings.</p>')
+        self.assertEqual(_html_to_text(html).strip(), "See Note 20\u2014Legal Matters in 2024 filings.")
+
+    def test_style_change_mid_word_does_not_split_the_word(self):
+        self.assertEqual(_html_to_text('<p><b>RIS</b><b>K FACTORS</b></p>').strip(), "RISK FACTORS")
+
+    def test_blocks_and_breaks_start_new_lines(self):
+        lines = [l for l in _html_to_text("<div>Title</div><p>One<br>Two</p>").split("\n") if l]
+        self.assertEqual(lines, ["Title", "One", "Two"])
 
 
 class SplitPassages(unittest.TestCase):
     def test_drops_page_noise(self):
         text = "\n".join(["Apple Inc. | 2026 Form 10-K | 5", "21", "Table of Contents", ".", "Real risk text here."])
         self.assertEqual(rp.split_passages(text), ["Real risk text here."])
+
+    def test_drops_running_page_headers_that_repeat(self):
+        header = "TARGET CORPORATION"
+        text = "\n".join([header, "First risk.", BODY, header, "Second risk.", BODY, header, "Third risk."])
+        passages = rp.split_passages(text)
+        self.assertFalse(any(header in p for p in passages))
+        self.assertTrue(any("Second risk." in p for p in passages))
+
+    def test_keeps_a_short_line_that_appears_only_twice(self):
+        text = "\n".join(["Supply chain risk.", BODY, "Supply chain risk.", BODY])
+        self.assertEqual(sum(p.count("Supply chain risk.") for p in rp.split_passages(text)), 2)
 
     def test_each_risk_title_starts_a_passage_with_its_explanation(self):
         text = "\n".join(["Fuel prices could rise.", BODY, "We depend on suppliers.", BODY])

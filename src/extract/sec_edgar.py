@@ -171,6 +171,28 @@ _RISK_FACTORS_END_RE = re.compile(
 MIN_RISK_TEXT_CHARS = 500
 
 
+# Elements that start a new line in the rendered document. Everything else
+# (links, spans, inline-XBRL number tags) flows inline.
+_BLOCK_TAGS = ("p", "div", "tr", "li", "table", "section", "h1", "h2", "h3", "h4", "h5", "h6")
+_CELL_TAGS = ("td", "th")
+
+
+def _html_to_text(html: str) -> str:
+    """HTML -> text, with a line break only where the document has one.
+
+    get_text("\n") put a break at EVERY tag. That split sentences at each
+    hyperlink or tagged number ('see "Note 20" in Item 8' became four lines)
+    and even split words at style changes ("RIS\nK FACTORS")."""
+    soup = BeautifulSoup(html, "html.parser")
+    for br in soup.find_all("br"):
+        br.replace_with("\n")
+    for cell in soup.find_all(_CELL_TAGS):
+        cell.append(" ")
+    for block in soup.find_all(_BLOCK_TAGS):
+        block.append("\n")
+    return soup.get_text()
+
+
 def _extract_item_1a(html: str) -> str | None:
     """Pull the Item 1A "Risk Factors" section out of a 10-K's primary document.
 
@@ -189,7 +211,7 @@ def _extract_item_1a(html: str) -> str | None:
     bespoke parser for one filer; returns None and the pipeline logs a
     warning and moves on (same policy as a missing XBRL concept).
     """
-    text = BeautifulSoup(html, "html.parser").get_text("\n")
+    text = _html_to_text(html)
 
     starts = [m.start() for m in _RISK_FACTORS_START_RE.finditer(text)]
     ends = [m.start() for m in _RISK_FACTORS_END_RE.finditer(text)]
