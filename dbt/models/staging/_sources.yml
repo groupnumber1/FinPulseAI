@@ -19,5 +19,3 @@ sources:
         description: XBRL financial facts in long format, one row per reported value.
       - name: raw_risk_factors
         description: 10-K Item 1A (Risk Factors) text, one row per 10-K, from extract_risk_factors.
-        config:
-          freshness: null   # re-enable after the first Airflow run loads Item 1A text

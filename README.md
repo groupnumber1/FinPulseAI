@@ -4,6 +4,8 @@ Company financial-health analysis built on **SEC EDGAR filings, XBRL financial f
 
 **Current phase: warehouse modeling.** An Airflow pipeline pulls SEC and Yahoo Finance data for 12 companies, validates it, and loads it into Snowflake raw tables (239 filings, ~8,000 XBRL facts, ~15,000 price rows, idempotent MERGEs). A dbt project then turns those raw tables into a tested Kimball star schema (Bronze → Silver → Gold): 13 models, 3 seeds and 102 data tests, all passing. See [dbt/README.md](dbt/README.md). Later phases (MCP tools, agents, API, UI) build on the Gold tables.
 
+**Docs:** [project walkthrough](docs/project_walkthrough.md) (start here) · [dimensional model](docs/dimensional_model.md) (star schema design) · [dbt/README.md](dbt/README.md) and [dbt deep dive](docs/dbt_deep_dive.md) (the warehouse layer) · [roadmap](docs/roadmap.md) (what's left, by phase)
+
 **Company universe:** AAPL, MSFT, COST, V, BA, DIS, PTON, CCL, CVNA, INTC, W, TGT
 
 ---
@@ -19,51 +21,63 @@ flowchart LR
 
     subgraph Airflow["Airflow DAG: finpulseai_ingestion"]
         direction LR
-        ES["extract_sec<br/>filings + XBRL facts"]
+        ES["extract_sec<br/>filings + XBRL facts<br/>+ 10-K risk factors"]
         EM["extract_market<br/>daily OHLCV"]
         VAL["validate_and_cross_check"]
         LOAD["load_to_snowflake<br/>(MERGE)"]
+        DBT["run_dbt<br/>(dbt deps + dbt build)"]
         ES --> VAL
         EM --> VAL
         VAL --> LOAD
+        LOAD --> DBT
     end
 
     subgraph Local["data/raw/&lt;run_id&gt;/&lt;TICKER&gt;/"]
         CSV1[sec_filings.csv]
         CSV2[xbrl_facts.csv]
+        CSV4[risk_factors.csv]
         CSV3[market_prices.csv]
     end
 
-    subgraph Snowflake["Snowflake RAW schema"]
-        T1[RAW_SEC_FILINGS]
-        T2[RAW_XBRL_FACTS]
-        T3[RAW_RISK_FACTORS]
-        T4[RAW_MARKET_PRICES]
+    subgraph Snowflake["Snowflake"]
+        subgraph RAW["RAW schema"]
+            T1[RAW_SEC_FILINGS]
+            T2[RAW_XBRL_FACTS]
+            T3[RAW_RISK_FACTORS]
+            T4[RAW_MARKET_PRICES]
+        end
+        subgraph DBTL["dbt: staging → intermediate → marts"]
+            STAR["Star schema<br/>dim_company · dim_date<br/>fct_company_financials · fct_daily_price"]
+            OBT["fct_company_health<br/>(one row per company)"]
+            STAR --> OBT
+        end
     end
 
     SEC -- "User-Agent header<br/>≤ 8 req/s, retries" --> ES
     YF --> EM
-    ES --> CSV1 & CSV2
+    ES --> CSV1 & CSV2 & CSV4
     EM --> CSV3
-    CSV1 & CSV2 & CSV3 -.-> VAL
+    CSV1 & CSV2 & CSV3 & CSV4 -.-> VAL
     LOAD --> T1 & T2 & T3 & T4
-    T1 & T2 & T3 & T4 --> NEXT["Next phases:<br/>dbt → agents → UI"]
+    DBT -.-> DBTL
+    T1 & T2 & T3 & T4 --> STAR
+    OBT --> NEXT["Next: MCP tools → agents → API → UI<br/>(docs/roadmap.md)"]
 
     classDef todo stroke-dasharray: 5 5;
-    class T3 todo;
+    class NEXT todo;
 ```
 
-Dashed boxes are not built yet.
+The dashed box is not built yet.
 
 ### Pipeline steps
 
 | Step | Task | What it does | Status |
 |---|---|---|---|
-| 1a | `extract_sec` | Looks up each ticker's CIK, pulls 10-K / 10-Q filing metadata (last 5 years), and flattens XBRL facts for the 17 concepts the ratios need | ✅ Done |
+| 1a | `extract_sec` | Looks up each ticker's CIK, pulls 10-K / 10-Q filing metadata (last 5 years), flattens XBRL facts for the concepts the ratios need, and extracts each 10-K's Item 1A risk-factor text | ✅ Done. Risk factors work for 11 of 12 tickers; Intel's 10-K layout is a documented gap |
 | 1b | `extract_market` | Pulls 5 years of daily open / high / low / close / adj close / volume from yfinance. Runs in parallel with 1a | ✅ Done |
 | 2 | `validate_and_cross_check` | Schema, coverage and freshness checks, plus a cross-check between the SEC and market data per ticker | ✅ Done (the share-count / market-cap tolerance checks are still TODO) |
 | 3 | `load_to_snowflake` | MERGEs (upserts) the CSVs into the RAW tables, so re-runs never duplicate rows | ✅ Done and verified against a live Snowflake account - needs key-pair auth set up (see **Snowflake setup** below) and the `SNOWFLAKE_*` values in `.env` |
-| — | Risk factors (Item 1A) | Extracts the 10-K risk-factor text for the risk-language-delta metric | ⏳ TODO |
+| 4 | `run_dbt` | Runs `dbt deps` + `dbt build --target $DBT_TARGET` (default `dev`, i.e. your personal schemas), which rebuilds staging → intermediate → marts and runs every test | ✅ Done |
 
 Extract tasks write CSVs to disk and pass only the file paths to the next task, because a full run is too large for Airflow's XCom.
 
@@ -79,14 +93,17 @@ finpulseai/
 ├── .env.example                # copy to .env and fill in
 ├── data/                       # (gitignored) Airflow logs + extracted CSVs
 ├── docs/
-│   └── dimensional_model.md    # Kimball star schema design
+│   ├── project_walkthrough.md  # the whole pipeline, for newcomers
+│   ├── dimensional_model.md    # Kimball star schema design
+│   ├── dbt_deep_dive.md        # every dbt file explained
+│   └── roadmap.md              # remaining work, by phase
 ├── dbt/                        # warehouse layer: staging -> intermediate -> marts (see dbt/README.md)
 └── src/
     ├── dags/
     │   └── finpulseai_ingestion.py   # the DAG
     ├── extract/
     │   ├── config.py           # tickers, filing forms, lookback windows, XBRL concepts
-    │   ├── sec_edgar.py        # CIK map, filings, XBRL facts (risk factors TODO)
+    │   ├── sec_edgar.py        # CIK map, filings, XBRL facts, 10-K risk factors
     │   ├── market_data.py      # yfinance daily prices
     │   ├── http_client.py      # SEC requests: User-Agent, rate limit, retries
     │   ├── provenance.py       # source_url / extracted_at / content_hash columns
@@ -188,7 +205,7 @@ Authentication is **key-pair, not a password**. This isn't just a preference - o
 
 4. **Fill in `.env`:**
    ```
-   SNOWFLAKE_ACCOUNT=<org-account, e.g. BLVXWQX-CC69927 - from Snowflake's "Account Details" page>
+   SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME, from Snowflake's "Account Details" page>
    SNOWFLAKE_USER=FINPULSEAI_SVC
    SNOWFLAKE_PRIVATE_KEY_PATH=/absolute/path/to/finpulseai/snowflake_rsa_key.p8
    SNOWFLAKE_PRIVATE_KEY_PASSPHRASE=
@@ -257,6 +274,9 @@ Every row also carries `source_url` and `extracted_at`.
 ---
 
 ## Next steps
+
+The full plan (tools, retrieval, agents, evaluation, app, hardening) is tracked by phase in [docs/roadmap.md](docs/roadmap.md). The immediate items:
+
 1. Run the DAG once (all 12 tickers) to load the new cash/debt concepts and the first Item 1A risk-factor text; `run_dbt` then rebuilds the warehouse. Afterwards, re-enable freshness for `raw_risk_factors` in `dbt/models/staging/_sources.yml`
 2. Merge `Data-Engineering` into `main`, then build the shared schemas from `main` with `dbt build --target prod`
 3. Passage-level filing-change detection (new / modified / removed risk disclosures) and the RAG index on `stg_risk_factors`

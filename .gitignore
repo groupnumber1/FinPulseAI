@@ -8,3 +8,6 @@ __pycache__/
 venv/
 # pipeline outputs + airflow logs
 data/
+# OS / editor clutter
+.DS_Store
+.vscode/
