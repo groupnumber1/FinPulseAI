@@ -10,6 +10,7 @@ the same model, which is why the model name is stored on every row.
 import json
 import os
 import re
+from collections import Counter
 from functools import lru_cache
 
 from extract.config import DATA_DIR
@@ -34,6 +35,11 @@ _NOISE = (
     re.compile(r"^[^A-Za-z]{0,3}$"),                    # stray punctuation
 )
 _SENTENCE_END = re.compile(r"(?<=[.!?;])\s+")
+# A line that repeats this often in one Item 1A section is a running page
+# header or footer ("TARGET CORPORATION", "Table of Contents"), not risk text.
+# Real sentences don't repeat verbatim.
+REPEATED_LINE_MIN_COUNT = 3
+REPEATED_LINE_MAX_CHARS = 80
 
 
 def _is_noise(line: str) -> bool:
@@ -56,12 +62,23 @@ def _split_long(paragraph: str) -> list[str]:
     return [p[i:i + MAX_CHARS] for p in pieces for i in range(0, len(p), MAX_CHARS)]
 
 
+def _clean_lines(text: str) -> list[str]:
+    """Item 1A text -> paragraphs: drop page noise and running headers/footers
+    (short lines that repeat). Relies on sec_edgar._html_to_text keeping each
+    sentence on one line; otherwise a repeated cross-reference fragment could
+    look like a header."""
+    lines = [line for line in (raw.strip() for raw in text.split("\n")) if line and not _is_noise(line)]
+    counts = Counter(lines)
+    return [
+        line for line in lines
+        if not (len(line) <= REPEATED_LINE_MAX_CHARS and counts[line] >= REPEATED_LINE_MIN_COUNT)
+    ]
+
+
 def split_passages(text: str) -> list[str]:
     """Item 1A text -> passages of whole paragraphs, ~TARGET_CHARS each."""
     paragraphs = []
-    for line in (raw.strip() for raw in text.split("\n")):
-        if not line or _is_noise(line):
-            continue
+    for line in _clean_lines(text):
         paragraphs.extend(_split_long(line) if len(line) > MAX_CHARS else [line])
 
     passages, current = [], ""
