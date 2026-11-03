@@ -61,3 +61,21 @@ create table if not exists RAW.RAW_MARKET_PRICES (
     extracted_at   timestamp_tz,
     _loaded_at     timestamp_ntz
 );
+
+-- 10-K Item 1A split into passages and embedded locally
+-- (src/extract/risk_passages.py), for retrieval. The embedding is stored as
+-- JSON text here and cast to VECTOR(FLOAT, 384) in dbt staging.
+create table if not exists RAW.RAW_RISK_PASSAGES (
+    accession_no    string,
+    passage_no      integer,
+    ticker          string,
+    filed_date      date,
+    passage_text    string,
+    embedding       string,        -- JSON array of EMBEDDING_DIM floats
+    embedding_model string,        -- e.g. BAAI/bge-small-en-v1.5; queries must use the same model
+    source_url      string,
+    content_hash    string,        -- SHA256 of passage_text
+    extracted_at    timestamp_tz,
+    _loaded_at      timestamp_ntz,
+    primary key (accession_no, passage_no)
+);

@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_risk_passages
+    description: >
+      10-K Item 1A text split into ~1,200-character passages (one risk title
+      plus its explanation, roughly), each with a 384-dimension embedding from
+      a local open-source model. Feeds fct_risk_factor_passages, which the
+      search_risk_factors tool queries.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [accession_no, passage_no]
+
+    columns:
+      - name: accession_no
+        description: The 10-K the passage came from.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_risk_factors')
+                field: accession_no
+      - name: passage_no
+        description: 0-based position of the passage within the 10-K's Item 1A.
+        data_tests:
+          - not_null
+      - name: ticker
+        data_tests:
+          - not_null
+      - name: passage_text
+        data_tests:
+          - not_null
+      - name: embedding
+        description: VECTOR(FLOAT, 384), cosine-comparable (the model normalizes its output).
+        data_tests:
+          - not_null
+      - name: embedding_model
+        description: >
+          Model that produced the embedding. Queries must be embedded with the
+          same model, so a mix of models would make search results meaningless.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['BAAI/bge-small-en-v1.5']

@@ -3,6 +3,7 @@ is mocked, so these check validation and what SQL/params would be sent.
 
 Run from the repo root:  uv run python -m unittest discover tests
 """
+import json
 import os
 import sys
 import unittest
@@ -54,6 +55,44 @@ class QueryShape(unittest.TestCase):
         with mock.patch.object(warehouse, "_query", return_value=[]):
             with self.assertRaises(RuntimeError):
                 warehouse.get_company_snapshot("AAPL")
+
+
+class SearchRiskFactors(unittest.TestCase):
+    def _search(self, **kwargs):
+        args = {"ticker": "CCL", "query": "fuel price risk", **kwargs}
+        with mock.patch("extract.risk_passages.embed_query", return_value=[0.1] * 384) as embed, \
+                mock.patch.object(warehouse, "_query", return_value=[]) as query:
+            warehouse.search_risk_factors(**args)
+        return embed, query
+
+    def test_query_vector_and_text_are_bound_not_interpolated(self):
+        embed, query = self._search(query="fuel price risk'; drop table x; --")
+        sql, params = query.call_args.args
+        self.assertNotIn("drop table", sql)
+        self.assertNotIn("0.1", sql)
+        self.assertIn("%(query_vector)s", sql)
+        self.assertEqual(len(json.loads(params["query_vector"])), 384)
+        embed.assert_called_once_with("fuel price risk'; drop table x; --")
+
+    def test_filters_to_the_embedding_model_and_defaults_to_latest_10k(self):
+        _, query = self._search()
+        sql, params = query.call_args.args
+        self.assertEqual(params["model"], "BAAI/bge-small-en-v1.5")
+        self.assertIsNone(params["fiscal_year"])
+        self.assertIn("coalesce(%(fiscal_year)s", sql)
+
+    def test_rejects_bad_inputs_before_embedding_or_querying(self):
+        bad = [{"query": ""}, {"query": "ab"}, {"query": "x" * 501}, {"query": None},
+               {"k": 0}, {"k": 11}, {"fiscal_year": 1999}, {"fiscal_year": "2025"},
+               {"ticker": "ZZZZ"}]
+        for kwargs in bad:
+            with self.subTest(**{k: str(v)[:20] for k, v in kwargs.items()}):
+                with mock.patch("extract.risk_passages.embed_query") as embed, \
+                        mock.patch.object(warehouse, "_query") as query:
+                    with self.assertRaises(ToolInputError):
+                        warehouse.search_risk_factors(**{"ticker": "CCL", "query": "fuel risk", **kwargs})
+                    embed.assert_not_called()
+                    query.assert_not_called()
 
 
 class ReadOnlyConnection(unittest.TestCase):

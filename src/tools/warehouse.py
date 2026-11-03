@@ -11,6 +11,7 @@ Connects with SNOWFLAKE_APP_ROLE (a read-only role) when it's set, otherwise
 SNOWFLAKE_ROLE. Reads <SNOWFLAKE_ANALYTICS_SCHEMA>_MARTS, the same schema dbt
 builds into (personal in dev, ANALYTICS_MARTS in prod).
 """
+import json
 import os
 import re
 import threading
@@ -22,6 +23,8 @@ from load.snowflake_loader import get_connection
 
 MAX_QUARTERS = 20
 MAX_PRICE_DAYS = 365 * 5
+MAX_PASSAGES = 10
+MAX_QUERY_CHARS = 500
 
 SNAPSHOT_COLUMNS = (
     "ticker", "display_name", "sector",
@@ -43,6 +46,11 @@ FINANCIAL_HISTORY_COLUMNS = (
     "current_ratio", "debt_to_equity", "operating_margin", "net_margin", "roe_quarterly",
     "revenue_growth_yoy", "revenue_growth_qoq", "net_income_growth_yoy", "has_negative_equity",
     "risk_language_delta", "risk_text_changed", "metrics_reported", "derived_metrics",
+)
+
+PASSAGE_COLUMNS = (
+    "ticker", "fiscal_label", "fiscal_year", "filed_date", "accession_no", "filing_url",
+    "passage_no", "passage_text",
 )
 
 PRICE_COLUMNS = (
@@ -155,7 +163,48 @@ def get_price_history(ticker: str, days: int = 90) -> list[dict]:
     )
 
 
+def _query_text(value) -> str:
+    if not isinstance(value, str) or not 3 <= len(value.strip()) <= MAX_QUERY_CHARS:
+        raise ToolInputError(f"query must be text of 3 to {MAX_QUERY_CHARS} characters")
+    return value.strip()
+
+
+def _fiscal_year(value) -> int | None:
+    return None if value is None else _bounded_int("fiscal_year", value, 2000, 2100)
+
+
+def search_risk_factors(ticker: str, query: str, k: int = 5, fiscal_year: int | None = None) -> list[dict]:
+    """The `k` passages of a company's 10-K Item 1A (Risk Factors) most relevant
+    to `query`, best match first, each with its filing for citation.
+
+    Searches the latest 10-K unless `fiscal_year` is given (a 10-K repeats most
+    risks almost verbatim each year, so mixing years mostly returns duplicates;
+    to compare years, call once per year). Empty when no Item 1A text was
+    extracted for that company (e.g. Intel)."""
+    from extract.risk_passages import EMBEDDING_DIM, EMBEDDING_MODEL, embed_query
+
+    params = {
+        "ticker": _ticker(ticker),
+        "k": _bounded_int("k", k, 1, MAX_PASSAGES),
+        "fiscal_year": _fiscal_year(fiscal_year),
+        "model": EMBEDDING_MODEL,
+    }
+    params["query_vector"] = json.dumps(embed_query(_query_text(query)))
+    return _query(
+        f"select {', '.join(PASSAGE_COLUMNS)}, "
+        f"round(vector_cosine_similarity(embedding, "
+        f"parse_json(%(query_vector)s)::array::vector(float, {int(EMBEDDING_DIM)})), 4) as similarity "
+        "from {marts}.FCT_RISK_FACTOR_PASSAGES "
+        "where ticker = %(ticker)s and embedding_model = %(model)s "
+        "and fiscal_year = coalesce(%(fiscal_year)s, (select max(fiscal_year) "
+        "from {marts}.FCT_RISK_FACTOR_PASSAGES where ticker = %(ticker)s)) "
+        "order by similarity desc limit %(k)s",
+        params,
+    )
+
+
 TOOLS = {
     fn.__name__: fn
-    for fn in (list_companies, get_company_snapshot, get_financial_history, get_price_history)
+    for fn in (list_companies, get_company_snapshot, get_financial_history, get_price_history,
+               search_risk_factors)
 }

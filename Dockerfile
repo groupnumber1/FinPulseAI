@@ -21,4 +21,10 @@ RUN pip install --no-cache-dir --constraint "${AIRFLOW_CONSTRAINTS}" \
 # pins certifi==2025.8.3), so it's installed unconstrained, in its own
 # layer - same as how it resolves locally via pyproject.toml, which doesn't
 # go through Airflow's constraints at all.
-RUN pip install --no-cache-dir "dbt-snowflake>=1.12.4"
+#
+# fastembed (the local embedding model for risk-factor retrieval,
+# src/extract/risk_passages.py) goes in the same layer: installed against the
+# constraints file it pulls protobuf back to 4.x and certifi to 2025.8.3,
+# which breaks dbt (protobuf>=6) and the Snowflake connector. One resolver
+# pass for both keeps them compatible.
+RUN pip install --no-cache-dir "dbt-snowflake>=1.12.4" fastembed
