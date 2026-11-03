@@ -44,6 +44,9 @@ XBRL_CONCEPTS = {
         # Target reports cash only including restricted cash.
         "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
         "NetCashProvidedByUsedInOperatingActivities",
+        # Disney (discontinued operations) tagged only the continuing-ops figure
+        # for periods before FY2023.
+        "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
         "EarningsPerShareDiluted",
     ],
     "dei": [
