@@ -14,5 +14,6 @@ dependencies = [
     "python-dotenv",
     "streamlit",
     "dbt-snowflake>=1.12.4",
+    "mcp>=2.3.0",
 ]
 # TODO: pin versions once the team agrees on them.
