@@ -20,4 +20,5 @@ long_term_debt_current,us-gaap,LongTermDebtCurrent,USD,1,alias,balance
 long_term_debt_current,us-gaap,LongTermDebtAndCapitalLeaseObligationsCurrent,USD,2,fallback,balance
 long_term_debt_current,us-gaap,DebtCurrent,USD,3,fallback,balance
 operating_cash_flow,us-gaap,NetCashProvidedByUsedInOperatingActivities,USD,1,alias,cash_flow
+operating_cash_flow,us-gaap,NetCashProvidedByUsedInOperatingActivitiesContinuingOperations,USD,2,fallback,cash_flow
 shares_outstanding,dei,EntityCommonStockSharesOutstanding,shares,1,alias,cover
