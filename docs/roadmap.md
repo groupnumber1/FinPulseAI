@@ -74,10 +74,11 @@ tools that run fixed, parameterized queries.
 
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | **Decision:** where the vectors live (Snowflake Cortex vectors keeps everything in one warehouse; a local store like Chroma is simpler to start with) | Decision and reasoning recorded in this file | |
-| [ ] | Chunk the Item 1A text (by risk heading or paragraph), embed it, and store chunks with ticker, filing, and source URL | Every chunk traces back to its filing | |
-| [ ] | `search_risk_factors(ticker, query, k)` tool | Returns relevant passages with citations | |
-| [ ] | Retrieval check: ~10 hand-written questions with known answers (e.g. "Carnival's fuel-price risk") | At least 8 of 10 return a relevant passage in the top 3 | |
+| [x] | **Decision:** where the vectors live. **Snowflake `VECTOR` columns, embedded locally with `fastembed` (`BAAI/bge-small-en-v1.5`).** Cortex embeddings (`EMBED_TEXT_768`, `AI_EMBED`) are blocked on trial accounts. A local store (Chroma or DuckDB) would be a second copy outside the read-only role, the grants and the dbt tests | Recorded here | Shareena |
+| [x] | Split the Item 1A text into passages (whole paragraphs, ~1,200 chars, a new passage at each risk title), embed them in `extract_sec`, and load them into `RAW_RISK_PASSAGES` → `stg_risk_passages` → `fct_risk_factor_passages` | 5,699 passages for 11 tickers × 5 10-Ks, each traced to its filing; dbt casts the vectors to `VECTOR(FLOAT, 384)` | Shareena |
+| [x] | `search_risk_factors(ticker, query, k, fiscal_year)` tool, also served over MCP | Returns ranked passages with citations; the query vector is a bind parameter | Shareena |
+| [x] | Retrieval check (`evals/retrieval_eval.py`): 11 hand-written questions with known answers | **11 of 11** have a relevant passage at rank 1 (target: 8 of 10 in the top 3) | Shareena |
+| [ ] | Skip re-embedding 10-Ks whose Item 1A text hasn't changed (compare `content_hash`). Embedding every passage adds ~5 min to each DAG run, though the text changes only once a year | A no-change run embeds 0 passages | |
 
 ## Phase 4: Agents (LangGraph)
 

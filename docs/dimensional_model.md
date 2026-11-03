@@ -207,6 +207,7 @@ that touches them must update the tool (and its column list) in the same PR.
 | `get_company_snapshot` | `FCT_COMPANY_HEALTH` | `SNAPSHOT_COLUMNS` in the tool: identity, latest quarter + its filing (`accession_no`, `filing_url`), figures, ratios, growth, `has_negative_equity`, latest price and `return_1y` |
 | `get_financial_history` | `FCT_COMPANY_FINANCIALS` | `FINANCIAL_HISTORY_COLUMNS`: per-quarter figures, ratios, growth, `risk_language_delta`, provenance |
 | `get_price_history` | `FCT_DAILY_PRICE` | `PRICE_COLUMNS`: OHLC, adjusted close, volume, `daily_return` |
+| `search_risk_factors` | `FCT_RISK_FACTOR_PASSAGES` | `PASSAGE_COLUMNS`: passage text, fiscal year, filing (`accession_no`, `filing_url`), plus a cosine `similarity` computed against `embedding` (filtered to `embedding_model`) |
 
 Rules the tools follow:
 - Every value the model sees comes with the filing it came from
@@ -215,5 +216,9 @@ Rules the tools follow:
   0, matching the warehouse.
 - Inputs are validated before any query runs, and every value is a bind
   parameter. The model can't make a tool run arbitrary SQL.
-- Risk-factor *text* isn't in the contract yet. It arrives with the retrieval
-  tool in Phase 3, reading a dedicated model over `stg_risk_factors`.
+- Risk-factor text reaches the model only as retrieved passages
+  (`search_risk_factors`, at most 10 per call), never as the whole ~70k-
+  character section. Passages are embedded locally with `BAAI/bge-small-en-v1.5`
+  (Snowflake Cortex embeddings aren't available on trial accounts), and the
+  question is embedded with the same model, so a model change means
+  re-embedding everything (`embedding_model` is checked on every query).

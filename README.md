@@ -246,7 +246,7 @@ Opens at http://localhost:8501.
 
 ### 8. Warehouse tools over MCP (agent layer)
 
-The agents read the warehouse only through four read-only tools in [src/tools/warehouse.py](src/tools/warehouse.py): `list_companies`, `get_company_snapshot`, `get_financial_history` and `get_price_history`. [src/tools/mcp_server.py](src/tools/mcp_server.py) serves them over MCP (stdio):
+The agents read the warehouse only through five read-only tools in [src/tools/warehouse.py](src/tools/warehouse.py): `list_companies`, `get_company_snapshot`, `get_financial_history`, `get_price_history` and `search_risk_factors`. The last one does semantic search over 10-K risk-factor passages: the pipeline splits each 10-K's Item 1A into ~1,200-character passages, embeds them locally (`fastembed`, `BAAI/bge-small-en-v1.5`, CPU only), and stores them as `VECTOR` columns in Snowflake, where the similarity ranking runs. [src/tools/mcp_server.py](src/tools/mcp_server.py) serves them over MCP (stdio):
 ```bash
 uv run python src/tools/mcp_server.py
 ```
@@ -261,6 +261,8 @@ It reads Snowflake settings from `.env`. Every result carries the filing it came
 For least privilege, run [src/load/create_app_role.sql](src/load/create_app_role.sql) once as `ACCOUNTADMIN`, then set `SNOWFLAKE_APP_ROLE=FINPULSEAI_APP_RO` in `.env`. The tools then connect with SELECT on the marts only.
 
 Tests (no Snowflake needed; the queries are mocked): `uv run python -m unittest discover tests`
+
+Retrieval check (live Snowflake): `uv run --env-file .env python evals/retrieval_eval.py`. It runs 11 questions with known answers, and a question passes when a relevant passage is in the top 3.
 
 ---
 

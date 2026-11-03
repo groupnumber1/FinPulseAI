@@ -31,12 +31,14 @@ REQUIRED_COLUMNS = {
     "xbrl_facts": ["cik", "ticker", "concept", "value", "period_end", "accession_no"],
     "market_prices": ["ticker", "trade_date", "close", "volume"],
     "risk_factors": ["accession_no", "ticker", "filed_date", "risk_text"],
+    "risk_passages": ["accession_no", "passage_no", "ticker", "passage_text", "embedding", "embedding_model"],
 }
 KEY_COLUMNS = {
     "sec_filings": ["accession_no"],
     "xbrl_facts": ["accession_no", "concept"],
     "market_prices": ["ticker", "trade_date"],
     "risk_factors": ["accession_no"],
+    "risk_passages": ["accession_no", "passage_no"],
 }
 
 # How stale data can be before we warn. Filings lag their period by quarters,
@@ -97,6 +99,34 @@ def validate_risk_factors(path: str, ticker: str) -> pd.DataFrame:
         logger.warning("%s: no risk factors extracted for any 10-K", ticker)
         return df
     _check_schema(df, "risk_factors", ticker)
+    return df
+
+
+def validate_risk_passages(path: str, ticker: str) -> pd.DataFrame:
+    """Load + check a risk_passages.csv. Empty is a warning (no risk text for
+    any 10-K), like risk_factors. Every embedding must have the model's
+    dimension, and all rows the same model, or similarity search would compare
+    vectors from different spaces."""
+    import json
+
+    from extract.risk_passages import EMBEDDING_DIM, EMBEDDING_MODEL
+
+    try:
+        df = pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        df = pd.DataFrame(columns=REQUIRED_COLUMNS["risk_passages"])
+    if df.empty:
+        logger.warning("%s: no risk passages (no Item 1A text for any 10-K)", ticker)
+        return df
+    _check_schema(df, "risk_passages", ticker)
+    if df.duplicated(KEY_COLUMNS["risk_passages"]).any():
+        raise ValidationError(f"{ticker}/risk_passages: duplicate (accession_no, passage_no)")
+    bad_dims = sum(len(json.loads(e)) != EMBEDDING_DIM for e in df["embedding"])
+    if bad_dims:
+        raise ValidationError(f"{ticker}/risk_passages: {bad_dims} embedding(s) without {EMBEDDING_DIM} dimensions")
+    models = set(df["embedding_model"])
+    if models != {EMBEDDING_MODEL}:
+        raise ValidationError(f"{ticker}/risk_passages: embedding_model {models}, expected {EMBEDDING_MODEL}")
     return df
 
 
