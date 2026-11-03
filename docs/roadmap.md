@@ -1,0 +1,122 @@
+# FinPulseAI roadmap
+
+The data layer is done: ingestion, validation, the Snowflake RAW layer, the
+dbt star schema, risk-factor extraction, and dbt running automatically from
+the DAG. This file tracks the work that's left, organized as phases. Each
+item has a **done when** line. An item only gets checked off once that's
+true and verified against live data, not just once the code is written.
+
+## How we work
+
+- **One branch per phase** (`agents/phase-2-tools`, etc.), cut from `main`.
+  No direct pushes to `main`.
+- **Every phase merges by pull request**, reviewed by at least one teammate
+  other than the author.
+- **Definition of done for any item:** tests pass, it's verified against
+  real Snowflake data, and the relevant doc (`project_walkthrough.md`,
+  `dbt_deep_dive.md`, or this file) is updated in the same PR.
+- **Secrets never go in git, screenshots, or chat.** Keys (Snowflake, LLM)
+  live in `.env` and get shared out of band.
+- **Build dbt into your own schemas.** Set
+  `SNOWFLAKE_ANALYTICS_SCHEMA=ANALYTICS_<YOURNAME>` in `.env`, so the default
+  `dev` target builds `ANALYTICS_<YOURNAME>_*`. The shared `ANALYTICS_*`
+  schemas are production: they're built only from `main`, with
+  `dbt build --target prod`.
+- **Pull before you start, and again before you push.** Two people working
+  on the same branch at the same time is how the same file gets rewritten
+  twice.
+- **Owner column:** put a name on an item before you start it, so two people
+  don't build the same thing.
+
+---
+
+## Phase 0: Housekeeping before the next layer
+
+| ✓ | Item | Done when | Owner |
+|---|---|---|---|
+| [x] | Full 12-ticker DAG run to load the new cash and debt concepts and the Item 1A text for every company | All 5 tasks green; RAW_RISK_FACTORS has 5 rows for each of 11 tickers (INTC is the documented gap) | Shareena |
+| [x] | Re-enable source freshness for `raw_risk_factors` in `_sources.yml` | `dbt source freshness` passes on all 4 RAW tables | Shareena |
+| [ ] | Open PR `Data-Engineering` → `main` and get it reviewed | Merged into `main`, tagged `v0.1-data-layer` | |
+| [ ] | Build the shared schemas from `main`: `dbt build --target prod` | `ANALYTICS_MARTS` matches `main`. Right now it holds older models from before the dev/prod split | |
+| [x] | Bring `README.md` up to date: architecture diagram, pipeline steps (risk factors, `run_dbt`), docs links | README matches the current pipeline | Nithya, Shareena |
+| [x] | Fix the dbt deprecation warnings (generic-test arguments go under `arguments:`) | `dbt build` passes with no deprecation warnings | Nithya |
+| [x] | Update the stale `raw_risk_factors` description in `_sources.yml` | Description matches reality | Nithya |
+
+## Phase 1: Finish the data the agents will read
+
+| ✓ | Item | Done when | Owner |
+|---|---|---|---|
+| [x] | `stg_risk_factors` staging model + schema tests | Model builds; its tests pass | Nithya |
+| [x] | `int_risk_factor_changes`: each 10-K's Item 1A word-count change vs. the company's previous 10-K | One row per 10-K; verified for AAPL (3 deltas from 4 10-Ks) | Nithya |
+| [x] | `fct_company_financials.risk_language_delta` populated for every company | 4 deltas for each of the 11 tickers with risk text (5 10-Ks each, the first has no predecessor); INTC null (documented gap) | Nithya |
+| [ ] | Passage-level change detection (new, modified and removed risk disclosures), not just a word count | Spot-checked by hand for 2 companies | |
+| [ ] | Write down the agent data contract: which mart tables and columns the tools are allowed to read | A short section in `dimensional_model.md`; tools in Phase 2 read nothing outside it | |
+
+## Phase 2: Tool layer (MCP)
+
+The agents never write SQL themselves. They call a small set of read-only
+tools that run fixed, parameterized queries.
+
+| ✓ | Item | Done when | Owner |
+|---|---|---|---|
+| [ ] | Read-only Snowflake role for the app (`FINPULSEAI_APP_RO`: `SELECT` on the marts schema only). Right now everything runs as `ACCOUNTADMIN` | The tools connect with this role; an `INSERT` attempt from it fails | |
+| [ ] | `get_company_snapshot(ticker)`: one row from `fct_company_health` | Returns correct current values for all 12 tickers | |
+| [ ] | `get_financial_history(ticker, quarters)` | Returns the last N quarters from `fct_company_financials` | |
+| [ ] | `get_price_history(ticker, days)` | Returns OHLCV from `fct_daily_price` | |
+| [ ] | `get_risk_factors(ticker, year)` | Returns the stored Item 1A text plus its source filing URL | |
+| [ ] | Input safety: tickers validated against the 12-company list, every query parameterized (no string-built SQL) | Unit test showing a malicious ticker string is rejected | |
+| [ ] | Expose the tools as an MCP server | An MCP client can list and call all the tools | |
+| [ ] | `pytest` suite for the tools | Runs green locally | |
+
+## Phase 3: Retrieval over risk factors (RAG)
+
+| ✓ | Item | Done when | Owner |
+|---|---|---|---|
+| [ ] | **Decision:** where the vectors live (Snowflake Cortex vectors keeps everything in one warehouse; a local store like Chroma is simpler to start with) | Decision and reasoning recorded in this file | |
+| [ ] | Chunk the Item 1A text (by risk heading or paragraph), embed it, and store chunks with ticker, filing, and source URL | Every chunk traces back to its filing | |
+| [ ] | `search_risk_factors(ticker, query, k)` tool | Returns relevant passages with citations | |
+| [ ] | Retrieval check: ~10 hand-written questions with known answers (e.g. "Carnival's fuel-price risk") | At least 8 of 10 return a relevant passage in the top 3 | |
+
+## Phase 4: Agents (LangGraph)
+
+The flow: **Research → Bull and Bear in parallel → Judge → Verifier**, and
+the Verifier sends the verdict back to the Judge if it fails.
+
+| ✓ | Item | Done when | Owner |
+|---|---|---|---|
+| [ ] | **Decision:** LLM provider and model, plus a spending limit (`.env` already has `LLM_PROVIDER=anthropic`, but no key yet) | Key shared out of band; limit set in the provider console | |
+| [ ] | Graph state schema: ticker, evidence, bull case, bear case, verdict, citations | Typed (Pydantic/TypedDict), and the graph compiles | |
+| [ ] | Research agent: gathers metrics, history, prices, and risk passages using the tools only | Produces an evidence bundle with a citation on every item | |
+| [ ] | Bull and Bear agents, run in parallel on the same evidence | Each argument cites specific evidence items | |
+| [ ] | Judge agent: structured verdict (health rating, confidence, reasoning) | Output validates against a Pydantic schema | |
+| [ ] | Verifier: checks every number and claim in the verdict against the tool data | Rejects a verdict with a planted wrong number; retries a limited number of times, then fails loudly | |
+| [ ] | Prompts kept as versioned files in the repo, not inline strings | Every prompt lives under `src/agents/prompts/` | |
+| [ ] | Per-run logging: tokens, cost, latency, and which tools were called | Visible for every run | |
+
+## Phase 5: Evaluation
+
+This phase is what separates a demo from a project you can defend.
+
+| ✓ | Item | Done when | Owner |
+|---|---|---|---|
+| [ ] | Golden set: per-company facts the verdict must get right (e.g. Intel's latest quarter has negative net income) | At least 2 facts for each of the 12 companies | |
+| [ ] | Eval script: run all 12 companies and score how many claims are grounded, plus the verifier pass rate | One command produces a results table | |
+| [ ] | Record the baseline scores, and re-run after every prompt change | Results saved under `docs/evals/` | |
+
+## Phase 6: Backend and frontend
+
+| ✓ | Item | Done when | Owner |
+|---|---|---|---|
+| [ ] | FastAPI: `GET /companies`, `POST /analyze/{ticker}`, `GET /health` | Endpoints tested | |
+| [ ] | Cache verdicts in Snowflake (`AGENT_VERDICTS`, keyed by ticker and latest filing) so the same question doesn't pay for the LLM twice | A repeat request returns the cached verdict | |
+| [ ] | Streamlit: replace the placeholder with the metrics, price chart, verdict, and clickable citations | Works for all 12 tickers | |
+| [ ] | Add the backend and frontend as services in `docker-compose.yml` | `docker compose up` starts the whole stack | |
+
+## Phase 7: Production hardening (last)
+
+| ✓ | Item | Done when | Owner |
+|---|---|---|---|
+| [ ] | DAG schedule (parked on purpose until now), e.g. weekdays after market close | Runs on its own; failures are visible | |
+| [ ] | Share-count and market-cap cross-checks in `validation.py` | Implemented, or explicitly descoped with a reason | |
+| [ ] | CI with GitHub Actions: `pytest` + `dbt parse` on every PR (no production credentials) | Checks are required before a PR can merge | |
+| [ ] | Final architecture diagram, docs pass, and demo script | Someone new can follow the docs and run the project end to end | |

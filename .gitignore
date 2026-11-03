@@ -8,3 +8,8 @@ __pycache__/
 venv/
 # pipeline outputs + airflow logs
 data/
+# OS / editor clutter
+.DS_Store
+.vscode/
+# personal study notes, kept local (not shared via git)
+docs/presentation_notes.md

@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: stg_sec_filings
+    description: >
+      10-K and 10-Q filing metadata from SEC EDGAR submissions, one row per
+      filing. CIK is zero-padded to SEC's 10-digit format.
+
+    columns:
+      - name: accession_no
+        description: SEC's unique filing ID, e.g. 0000320193-26-000020. Primary key.
+        data_tests:
+          - unique
+          - not_null
+      - name: cik
+        description: SEC Central Index Key, zero-padded to 10 digits.
+        data_tests:
+          - not_null
+      - name: ticker
+        description: Exchange ticker symbol, e.g. AAPL.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [AAPL, MSFT, COST, V, BA, DIS, PTON, CCL, CVNA, INTC, W, TGT]
+      - name: company_name
+        description: Company name exactly as SEC reports it (not cleaned).
+      - name: form
+        description: Filing type. Amendments (10-K/A, 10-Q/A) are excluded at ingestion.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['10-K', '10-Q']
+      - name: filed_date
+        description: Date the filing was submitted to SEC.
+        data_tests:
+          - not_null
+      - name: period_end_date
+        description: Last day of the fiscal period the filing reports on.
+        data_tests:
+          - not_null
+      - name: filing_url
+        description: Link to the filing's primary HTML document on sec.gov.
+        data_tests:
+          - not_null

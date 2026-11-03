@@ -1,0 +1,106 @@
+version: 2
+
+seeds:
+  - name: standard_metric_map
+    description: >
+      Maps XBRL concepts to project metric keys. When a company reports more
+      than one concept for a metric, the lowest priority number wins.
+      Concepts not listed here are not used by any metric.
+    config:
+      column_types:
+        priority: integer
+    data_tests:
+      # A concept maps to exactly one metric...
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [taxonomy, concept, unit]
+      # ...and a metric's priorities never tie.
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [metric_key, priority]
+
+    columns:
+      - name: metric_key
+        description: Project metric name used by downstream models, e.g. revenue.
+      - name: priority
+        description: 1 = preferred concept. Higher numbers are used only when lower ones are missing.
+      - name: match_type
+        description: >
+          alias = same measure under another name, so values should agree.
+          fallback = a broader, different measure used only when the
+          preferred concept is missing (e.g. Visa reports equity only
+          including noncontrolling interests); values are expected to differ.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [alias, fallback]
+      - name: statement
+        description: Financial statement the concept belongs to.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [income, balance, cash_flow, cover]
+
+  - name: xbrl_fact_exclusions
+    description: >
+      Individual XBRL facts reviewed by a person and found to be wrong in the
+      company's own filing (e.g. a value tagged with the wrong dates).
+      int_xbrl_facts_dedup drops them before choosing the latest value, so the
+      next-latest filing's value wins. Add a row only after checking the filing.
+    config:
+      column_types:
+        period_start: date
+        period_end: date
+        reviewed_on: date
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              [accession_no, taxonomy, concept, unit, period_start, period_end]
+
+    columns:
+      - name: accession_no
+        description: Filing containing the bad fact.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sec_filings')
+                field: accession_no
+      - name: period_start
+        description: Leave empty for instant (balance-sheet) facts.
+      - name: reviewed_on
+        description: Date a person checked the filing and confirmed the error.
+        data_tests:
+          - not_null
+      - name: reason
+        description: What is wrong and which filings show the correct value.
+        data_tests:
+          - not_null
+
+  - name: company_reference
+    description: >
+      Hand-curated company attributes SEC does not provide: a clean display
+      name and the GICS sector (as of the 2023 GICS changes, e.g. Visa is
+      Financials and Target is Consumer Staples).
+    columns:
+      - name: ticker
+        data_tests:
+          - unique
+          - not_null
+      - name: display_name
+        data_tests:
+          - not_null
+      - name: sector
+        description: GICS sector name.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Information Technology
+                  - Industrials
+                  - Consumer Discretionary
+                  - Consumer Staples
+                  - Financials
+                  - Communication Services

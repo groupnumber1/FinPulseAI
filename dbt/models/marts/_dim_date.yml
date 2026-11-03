@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: >
+      One row per calendar day from 2018-01-01 to two years ahead. Shared
+      (conformed) by both fact tables; role-playing on fct_company_financials
+      as filed date and period end date.
+
+    columns:
+      - name: date_key
+        description: Integer YYYYMMDD key, e.g. 20240928.
+        data_tests:
+          - unique
+          - not_null
+      - name: full_date
+        data_tests:
+          - unique
+          - not_null
+      - name: day_of_week
+        description: ISO day of week, 1 = Monday to 7 = Sunday.
+      - name: is_trading_day
+        description: >
+          True if any tracked ticker has a price that day. Dates outside the
+          price history (before Oct 2021, or in the future) are false.

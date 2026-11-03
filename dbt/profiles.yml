@@ -1,0 +1,31 @@
+finpulseai:            # must match `profile:` in dbt_project.yml
+  target: dev          # which output below to use by default
+  outputs:
+    # Personal development schemas: each developer sets
+    # SNOWFLAKE_ANALYTICS_SCHEMA=ANALYTICS_<NAME> in their own .env, so dbt builds
+    # into ANALYTICS_<NAME>_STAGING / _INTERMEDIATE / _MARTS / _SEEDS and never
+    # overwrites a teammate's tables.
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE') }}"
+      schema: "{{ env_var('SNOWFLAKE_ANALYTICS_SCHEMA') }}"
+      threads: 4
+
+    # Shared schemas (ANALYTICS_STAGING ... ANALYTICS_MARTS) that the app and
+    # agents read. Build only from the main branch: `dbt build --target prod`
+    # (later run by Airflow), never from a feature branch.
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE') }}"
+      schema: ANALYTICS
+      threads: 4

@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: int_fiscal_quarters
+    description: >
+      Fiscal year and quarter for each filing, derived from fiscal year ends
+      and 10-K labels rather than SEC's per-filing labels (Disney mislabels
+      three FY2022 10-Qs as FY; Target names years by their start).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [cik, fiscal_year, fiscal_quarter]
+
+    columns:
+      - name: accession_no
+        data_tests:
+          - unique
+          - not_null
+      - name: fiscal_quarter
+        description: 1-4. 10-K filings are Q4.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: fiscal_year
+        description: Fiscal year as the company names it (from its 10-K labels).
+        data_tests:
+          - not_null
+      - name: fiscal_label
+        description: Display label, e.g. FY2025 Q3.
+      - name: sec_fiscal_period
+        description: SEC's own label for the filing, kept for comparison (can be wrong or null).

@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: fct_daily_price
+    description: >
+      Daily OHLCV prices per company with a day-over-day return. Educational
+      market context only (yfinance); not licensed market data.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [company_key, date_key]
+
+    columns:
+      - name: company_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: adj_close_price
+        description: Close adjusted for splits and dividends.
+        data_tests:
+          - not_null
+      - name: daily_return
+        description: adj_close / previous trading day's adj_close - 1. Null on the first day per ticker.

@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: stg_xbrl_facts
+    description: >
+      XBRL financial facts in long format, one row per reported value per
+      filing. A period's value repeats across filings (comparatives and
+      restatements); use int_xbrl_facts_dedup for one value per period.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              [cik, taxonomy, concept, unit, period_start, period_end, accession_no]
+
+    columns:
+      - name: cik
+        description: SEC Central Index Key, zero-padded to 10 digits.
+        data_tests:
+          - not_null
+      - name: accession_no
+        description: Filing this value was reported in.
+        data_tests:
+          - not_null
+          # Every fact must belong to a filing we know about.
+          - relationships:
+              arguments:
+                to: ref('stg_sec_filings')
+                field: accession_no
+      - name: concept
+        description: XBRL concept name, e.g. NetIncomeLoss.
+        data_tests:
+          - not_null
+      - name: unit
+        description: USD for amounts, USD/shares for EPS, shares for share counts.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [USD, USD/shares, shares]
+      - name: value
+        data_tests:
+          - not_null
+      - name: period_start
+        description: Start of the period the value covers. Null for instant (balance-sheet) values.
+      - name: period_end
+        description: End of the period, or the measurement date for instant values.
+        data_tests:
+          - not_null
+      - name: period_type
+        description: instant, quarter (<120 days), ytd (120-340 days) or annual (>340 days).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [instant, quarter, ytd, annual]
+      - name: filing_fiscal_year
+        description: Fiscal year of the FILING, not of the value. Do not use to identify the value's period.
+      - name: filing_fiscal_period
+        description: Fiscal period (Q1-Q3, FY) of the FILING, not of the value.
+      - name: frame
+        description: SEC canonical calendar frame (e.g. CY2025Q2) when this row is the canonical value; otherwise null.

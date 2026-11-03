@@ -34,8 +34,19 @@ XBRL_CONCEPTS = {
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
         "LongTermDebt",
         "LongTermDebtNoncurrent",
+        # Most companies report long-term debt quarterly only as noncurrent +
+        # current; dbt adds them when the LongTermDebt total isn't reported.
+        "LongTermDebtCurrent",
+        "DebtCurrent",  # Intel: current debt incl. short-term borrowings
+        "LongTermDebtAndCapitalLeaseObligations",  # Target: incl. finance leases
+        "LongTermDebtAndCapitalLeaseObligationsCurrent",
         "CashAndCashEquivalentsAtCarryingValue",
+        # Target reports cash only including restricted cash.
+        "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
         "NetCashProvidedByUsedInOperatingActivities",
+        # Disney (discontinued operations) tagged only the continuing-ops figure
+        # for periods before FY2023.
+        "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
         "EarningsPerShareDiluted",
     ],
     "dei": [

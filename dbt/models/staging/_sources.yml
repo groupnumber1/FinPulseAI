@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: raw                      # what you'll write in source('raw', ...)
+    database: "{{ env_var('SNOWFLAKE_DATABASE') }}"
+    schema: RAW
+    description: Source-aligned copies of SEC EDGAR and yfinance data, loaded by the Airflow ingestion DAG.
+    config:
+      loaded_at_field: _loaded_at  # column freshness checks look at
+      freshness:
+        warn_after: {count: 7, period: day}
+
+    tables:
+      - name: raw_market_prices
+        description: Daily OHLCV prices from yfinance, one row per ticker per trading day.
+      - name: raw_sec_filings
+        description: 10-K / 10-Q filing metadata, one row per accession number.
+      - name: raw_xbrl_facts
+        description: XBRL financial facts in long format, one row per reported value.
+      - name: raw_risk_factors
+        description: 10-K Item 1A (Risk Factors) text, one row per 10-K, from extract_risk_factors.

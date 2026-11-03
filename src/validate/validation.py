@@ -14,8 +14,10 @@ TODO (needs data the extractors don't pull yet):
 - implied market cap (price * XBRL shares) within tolerance of yfinance market cap
 
 Policy: missing/malformed required columns and empty datasets are hard errors
-(raise). Everything else (staleness, missing optional concepts) is a warning,
-logged and returned in the report so load_to_snowflake can proceed.
+(raise) for sec_filings/xbrl_facts/market_prices. Risk factors is the
+exception - Item 1A extraction can legitimately come back empty for a 10-K
+whose layout doesn't match the heading patterns, so an empty result there is
+a warning, not a failure (see validate_risk_factors).
 """
 import logging
 from datetime import date, timedelta
@@ -28,11 +30,13 @@ REQUIRED_COLUMNS = {
     "sec_filings": ["accession_no", "ticker", "form", "filed_date"],
     "xbrl_facts": ["cik", "ticker", "concept", "value", "period_end", "accession_no"],
     "market_prices": ["ticker", "trade_date", "close", "volume"],
+    "risk_factors": ["accession_no", "ticker", "filed_date", "risk_text"],
 }
 KEY_COLUMNS = {
     "sec_filings": ["accession_no"],
     "xbrl_facts": ["accession_no", "concept"],
     "market_prices": ["ticker", "trade_date"],
+    "risk_factors": ["accession_no"],
 }
 
 # How stale data can be before we warn. Filings lag their period by quarters,
@@ -79,6 +83,20 @@ def validate_prices(path: str, ticker: str) -> pd.DataFrame:
 def validate_xbrl(path: str, ticker: str) -> pd.DataFrame:
     df = pd.read_csv(path)
     _check_schema(df, "xbrl_facts", ticker)
+    return df
+
+
+def validate_risk_factors(path: str, ticker: str) -> pd.DataFrame:
+    """Load + schema-check a risk_factors.csv. Unlike the other datasets,
+    empty is a warning here, not a hard failure - see the module docstring."""
+    try:
+        df = pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        df = pd.DataFrame(columns=REQUIRED_COLUMNS["risk_factors"])
+    if df.empty:
+        logger.warning("%s: no risk factors extracted for any 10-K", ticker)
+        return df
+    _check_schema(df, "risk_factors", ticker)
     return df
 
 

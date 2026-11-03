@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: fct_company_financials
+    description: >
+      One row per company per fiscal quarter (one per 10-Q / 10-K filing).
+      10-K rows hold Q4, derived as annual minus 9-month year-to-date.
+      Values are quarterly and in USD (EPS in USD per share). Missing values
+      are NULL, meaning unknown - never treat them as zero. Ratios are NULL
+      when their denominator is zero or negative.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [company_key, fiscal_year, fiscal_quarter]
+
+    columns:
+      - name: company_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+      - name: filed_date_key
+        description: Role-playing dim_date key - the day the filing was submitted.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: period_end_date_key
+        description: Role-playing dim_date key - the last day of the fiscal quarter.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: accession_no
+        description: Degenerate dimension - the SEC filing for this quarter.
+        data_tests:
+          - unique
+          - not_null
+      - name: form
+        description: Degenerate dimension - 10-Q, or 10-K for Q4 rows.
+      - name: fiscal_label
+        description: e.g. FY2025 Q3, as the company names its fiscal years.
+      - name: revenue
+        description: Quarterly revenue. Concept used is in revenue_concept.
+      - name: eps_diluted
+        description: Diluted EPS as reported. NULL for Q4 (not derivable from annual minus 9-month).
+      - name: total_liabilities
+        description: Reported total liabilities, or total_assets - equity when not reported (Target).
+      - name: equity
+        description: Parent-company stockholders' equity; falls back to equity including noncontrolling interests (see equity_concept).
+      - name: cash
+        description: Cash and cash equivalents; falls back to the figure including restricted cash (Target) - see cash_concept.
+      - name: long_term_debt
+        description: Total long-term debt as reported, or noncurrent + current portions when the total isn't (see long_term_debt_is_derived).
+      - name: long_term_debt_current
+        description: Portion of long-term debt due within 12 months (fallbacks include finance leases for Target, short-term borrowings for Intel).
+      - name: metrics_reported
+        description: Number of metrics found for this quarter. 0 means the filing had no XBRL facts yet.
+      - name: derived_metrics
+        description: Metrics whose quarterly value was derived from year-to-date totals.
+      - name: debt_to_equity
+        description: long_term_debt / equity. NULL when equity <= 0 (not meaningful).
+      - name: roe_quarterly
+        description: Quarterly net_income / equity, not annualized. NULL when equity <= 0.
+      - name: revenue_growth_yoy
+        description: Revenue vs the same fiscal quarter a year earlier.
+      - name: net_income_growth_yoy
+        description: Net income vs a year earlier. NULL when prior-year net income <= 0 (growth from a loss is not meaningful).
+      - name: risk_language_delta
+        description: >
+          10-K rows only - relative change in the Item 1A (Risk Factors) word
+          count vs the company's prior 10-K (+0.12 = the section grew 12%).
+          NULL on 10-Q rows, for a company's first 10-K, or when Item 1A
+          couldn't be extracted.
+      - name: risk_text_changed
+        description: 10-K rows only - true when the Risk Factors text differs from the prior 10-K.
+      - name: has_negative_equity
+        description: True when equity <= 0 (e.g. Boeing 2020-2025), which is why leverage ratios are NULL.
