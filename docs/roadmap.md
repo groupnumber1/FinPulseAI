@@ -61,14 +61,14 @@ tools that run fixed, parameterized queries.
 
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | Read-only Snowflake role for the app (`FINPULSEAI_APP_RO`: `SELECT` on the marts schemas only). Script is ready in `src/load/create_app_role.sql`, and the tools already use `SNOWFLAKE_APP_ROLE` when it's set. Waiting for someone to run it as `ACCOUNTADMIN` | The tools connect with this role; an `INSERT` attempt from it fails | Shareena |
+| [x] | Read-only Snowflake role for the app (`FINPULSEAI_APP_RO`: `SELECT` on the marts schemas only, `src/load/create_app_role.sql`). The tools also run `use secondary roles none`, or the user's ACCOUNTADMIN still applies | All 4 tools work under the role; INSERT, CREATE and DROP are rejected, and so are reads of RAW and staging | Shareena |
 | [x] | `get_company_snapshot(ticker)`: one row from `fct_company_health` | Correct for all 12 tickers; AAPL matches the Streamlit page | Shareena |
 | [x] | `get_financial_history(ticker, quarters)` | Returns the last N quarters for all 12 tickers | Shareena |
 | [x] | `get_price_history(ticker, days)`, plus `list_companies()` | Returns OHLCV for all 12 tickers | Shareena |
 | [ ] | ~~`get_risk_factors(ticker, year)`~~ moved to Phase 3: the full text is ~70k characters, too long to hand an LLM whole, so it's served as retrieved passages instead | Covered by `search_risk_factors` in Phase 3 | |
 | [x] | Input safety: tickers validated against the 12-company list, every query parameterized (no string-built SQL) | Unit tests reject SQL-injection tickers before any query runs | Shareena |
 | [x] | Expose the tools as an MCP server (`src/tools/mcp_server.py`, `mcp` 2.3) | A stdio MCP client lists all 4 tools and calls each against live Snowflake; bad input returns a correctable error, internal errors leak no details | Shareena |
-| [x] | Unit tests for the tools and the MCP server (`tests/`, stdlib `unittest`; pytest runs them too) | `uv run python -m unittest discover tests`: 11 of 11 pass | Shareena |
+| [x] | Unit tests for the tools and the MCP server (`tests/`, stdlib `unittest`; pytest runs them too) | `uv run python -m unittest discover tests`: 13 of 13 pass | Shareena |
 
 ## Phase 3: Retrieval over risk factors (RAG)
 
