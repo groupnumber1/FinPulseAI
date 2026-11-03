@@ -19,7 +19,7 @@ TODO:
   (cap SEC concurrency - see extract/http_client.py).
 """
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from airflow.sdk import Param, dag, get_current_context, task
 
@@ -53,6 +53,10 @@ def _finish(results: dict, errors: dict, what: str) -> dict:
     schedule=None,
     start_date=datetime(2026, 1, 1),
     catchup=False,
+    # Every task is safe to re-run (extracts rewrite their CSVs, the load is a
+    # MERGE, dbt rebuilds), so retry transient failures - e.g. the task runner
+    # timing out on its first call to the API server after the stack sat idle.
+    default_args={"retries": 2, "retry_delay": timedelta(minutes=1)},
     tags=["finpulseai", "ingestion"],
     params={
         "tickers": Param(
