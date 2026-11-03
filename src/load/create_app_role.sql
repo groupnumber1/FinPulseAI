@@ -8,6 +8,14 @@
 --
 -- A new developer's personal schema (ANALYTICS_<NAME>_MARTS) needs its own
 -- block below, added after their first `dbt build` creates it.
+--
+-- Gotcha: granting this role to FINPULSEAI_SVC (which also has ACCOUNTADMIN)
+-- is not enough by itself. Snowflake turns on the user's other roles as
+-- secondary roles, and those count for SELECT/INSERT, so a session would still
+-- be able to read RAW and write. src/tools/warehouse.py runs
+-- `use secondary roles none` after connecting with this role. Verified: reads
+-- of the marts work; INSERT, CREATE and DROP are rejected, and so are reads
+-- of RAW and staging.
 
 create role if not exists FINPULSEAI_APP_RO
     comment = 'Read-only: SELECT on FINPULSEAI marts schemas, for the agent tools';

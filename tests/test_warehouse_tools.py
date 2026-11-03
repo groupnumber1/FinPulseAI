@@ -3,6 +3,7 @@ is mocked, so these check validation and what SQL/params would be sent.
 
 Run from the repo root:  uv run python -m unittest discover tests
 """
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -53,6 +54,32 @@ class QueryShape(unittest.TestCase):
         with mock.patch.object(warehouse, "_query", return_value=[]):
             with self.assertRaises(RuntimeError):
                 warehouse.get_company_snapshot("AAPL")
+
+
+class ReadOnlyConnection(unittest.TestCase):
+    def setUp(self):
+        warehouse._conn = None
+
+    def tearDown(self):
+        warehouse._conn = None
+
+    def test_app_role_disables_secondary_roles(self):
+        fake = mock.MagicMock()
+        fake.is_closed.return_value = False
+        with mock.patch.dict("os.environ", {"SNOWFLAKE_APP_ROLE": "FINPULSEAI_APP_RO"}), \
+                mock.patch.object(warehouse, "get_connection", return_value=fake) as connect:
+            warehouse._connection()
+        connect.assert_called_once_with(role="FINPULSEAI_APP_RO")
+        fake.cursor.return_value.execute.assert_called_once_with("use secondary roles none")
+
+    def test_without_app_role_uses_default_role(self):
+        fake = mock.MagicMock()
+        env = {k: v for k, v in os.environ.items() if k != "SNOWFLAKE_APP_ROLE"}
+        with mock.patch.dict("os.environ", env, clear=True), \
+                mock.patch.object(warehouse, "get_connection", return_value=fake) as connect:
+            warehouse._connection()
+        connect.assert_called_once_with(role=None)
+        fake.cursor.return_value.execute.assert_not_called()
 
 
 class SchemaGuard(unittest.TestCase):

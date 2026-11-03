@@ -93,7 +93,13 @@ def _connection():
     global _conn
     with _lock:
         if _conn is None or _conn.is_closed():
-            _conn = get_connection(role=os.getenv("SNOWFLAKE_APP_ROLE"))
+            app_role = os.getenv("SNOWFLAKE_APP_ROLE")
+            _conn = get_connection(role=app_role)
+            if app_role:
+                # Snowflake activates every other role granted to the user
+                # (here ACCOUNTADMIN) as secondary roles, and they count for
+                # SELECT/INSERT. Without this the read-only role isn't read-only.
+                _conn.cursor().execute("use secondary roles none")
         return _conn
 
 
