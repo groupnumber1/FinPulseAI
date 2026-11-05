@@ -85,14 +85,33 @@ tools that run fixed, parameterized queries.
 The flow: **Research → Bull and Bear in parallel → Judge → Verifier**, and
 the Verifier sends the verdict back to the Judge if it fails.
 
+**Design changes from the Debate-or-Vote experiment** (mid-term paper; code and
+results on branch `presentation/debate-or-vote`, under `presentation/`). Five
+Claude Haiku 5.5 agents answered 120 questions with exact answers computed from
+the warehouse:
+
+- Agents using the warehouse tools picked no wrong option in 1,800 answers.
+  Answering from memory, a single agent scored 72%, a 5-agent majority vote 75%,
+  and two rounds of debate 73%, at about 5× the tokens of voting.
+- Debate rounds fixed about as many answers as they broke (25 vs. 22), as the
+  paper predicts. A "conformist" rule (agents that agree with the majority keep
+  their answer) fixed 9 and broke 5.
+
+So: accuracy comes from grounding in the tools, not from agents arguing. The
+experiment had exact answers; a health verdict doesn't, so it says nothing
+against having separate Bull and Bear viewpoints. It does say to drop
+back-and-forth rounds.
+
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | **Decision:** LLM provider and model, plus a spending limit (`.env` already has `LLM_PROVIDER=anthropic`, but no key yet) | Key shared out of band; limit set in the provider console | |
+| [x] | **Decision:** LLM provider and model, plus a spending limit | Anthropic, Claude Haiku 5.5 ($0.10 / $0.50 per million input / output tokens); key in `.env` as `ANTHROPIC_API_KEY`, auto-reload off so the prepaid balance is the limit | Shareena |
 | [ ] | Graph state schema: ticker, evidence, bull case, bear case, verdict, citations | Typed (Pydantic/TypedDict), and the graph compiles | |
 | [ ] | Research agent: gathers metrics, history, prices, and risk passages using the tools only | Produces an evidence bundle with a citation on every item | |
-| [ ] | Bull and Bear agents, run in parallel on the same evidence | Each argument cites specific evidence items | |
-| [ ] | Judge agent: structured verdict (health rating, confidence, reasoning) | Output validates against a Pydantic schema | |
-| [ ] | Verifier: checks every number and claim in the verdict against the tool data | Rejects a verdict with a planted wrong number; retries a limited number of times, then fails loudly | |
+| [ ] | Bull and Bear agents, run in parallel on the same evidence, **one pass each, no debate rounds** | Each argument cites specific evidence items; neither agent sees the other's case | |
+| [ ] | Judge agent: structured verdict (health rating, confidence, reasoning), **sampled 5 times and majority-voted**. Confidence is the agreement rate (5 of 5 = high, 3 of 5 = low), not the model's own estimate | Output validates against a Pydantic schema; confidence is computed, not generated | |
+| [ ] | Verifier: checks every number and claim in the verdict against the tool data, **in code, not with an LLM** (each cited figure must match the tool result for its `accession_no`) | Rejects a verdict with a planted wrong number; retries a limited number of times, then fails loudly | |
+| [ ] | If any step lets agents revise answers, use the conformist rule: agents that agree with the majority keep their answer | Documented in the prompt file for that step | |
+| [ ] | Keep tool output affordable: a 20-quarter `get_financial_history` is ~10k tokens and is re-read on every turn | Default to 8 quarters, drop `filing_url` from agent-facing output (keep `accession_no`), and set `max_tokens` high enough that answers aren't cut off (2,000 truncated some) | |
 | [ ] | Prompts kept as versioned files in the repo, not inline strings | Every prompt lives under `src/agents/prompts/` | |
 | [ ] | Per-run logging: tokens, cost, latency, and which tools were called | Visible for every run | |
 
@@ -105,6 +124,7 @@ This phase is what separates a demo from a project you can defend.
 | [ ] | Golden set: per-company facts the verdict must get right (e.g. Intel's latest quarter has negative net income) | At least 2 facts for each of the 12 companies | |
 | [ ] | Eval script: run all 12 companies and score how many claims are grounded, plus the verifier pass rate | One command produces a results table | |
 | [ ] | Record the baseline scores, and re-run after every prompt change | Results saved under `docs/evals/` | |
+| [ ] | Regression check from the Debate-or-Vote experiment: the 120 exact-answer questions (`presentation/questions*.json`), one tool-grounded agent each | Stays at 100%; a drop flags a data, tool or prompt bug. ~$0.40 per run | |
 
 ## Phase 6: Backend and frontend
 
