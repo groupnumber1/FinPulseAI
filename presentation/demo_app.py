@@ -44,12 +44,14 @@ def load_run(run: str) -> dict:
         p = d / f"{name}.json"
         if p.exists():
             data[name] = json.loads(p.read_text())
+    config = d / "config.json"
+    data["config"] = json.loads(config.read_text()) if config.exists() else {}
     return data
 
 
 def answer_chip(answer, correct) -> str:
     if answer is None:
-        return "⚠️ no answer"
+        return "✂️ cut off (no final answer)"
     return f"{'✅' if answer == correct else '❌'} ({answer})"
 
 
@@ -117,6 +119,8 @@ with question_tab:
     with st.expander("Answer key evidence (from the warehouse)"):
         st.json(q["evidence"])
 
+    limit = run["config"].get("max_tokens", 2000)
+
     def show_round(title: str, outputs: list[dict]):
         vote = majority([o["answer"] for o in outputs])
         counts = Counter(o["answer"] for o in outputs if o["answer"])
@@ -126,6 +130,9 @@ with question_tab:
         for i, (col, o) in enumerate(zip(cols, outputs)):
             with col:
                 st.markdown(f"**Agent {i + 1}**  \n{answer_chip(o['answer'], correct)}")
+                if o["answer"] is None:
+                    st.caption(f"Reply hit the {limit:,}-token limit before its final answer, "
+                               "so it doesn't vote.")
                 if o.get("kept"):
                     st.caption("kept: matched the majority")
                 else:
@@ -133,6 +140,8 @@ with question_tab:
                                f"{o['usage']['input_tokens'] + o['usage']['output_tokens']:,} tokens")
                 with st.expander("reasoning"):
                     st.write(o["text"] or "(no text: cut off at the token limit)")
+                    if o["answer"] is None and o["text"]:
+                        st.caption("✂️ ...cut off here.")
 
     show_round("Independent answers (round 0)", r0[q["id"]])
     strategy = st.radio("Then", list(STRATEGIES), horizontal=True)
