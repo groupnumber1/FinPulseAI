@@ -1,0 +1,92 @@
+[
+ {
+  "template": "yoy_direction",
+  "question": "Was BA's revenue in FY2025 Q1 higher or lower than in FY2024 Q1?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2025 Q1": 19496000000.0,
+   "FY2024 Q1": 16569000000.0
+  },
+  "ticker": "BA",
+  "id": "q01"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was W's revenue in FY2023 Q1 higher or lower than in FY2022 Q1?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2023 Q1": 2774000000.0,
+   "FY2022 Q1": 2993000000.0
+  },
+  "ticker": "W",
+  "id": "q02"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was INTC's revenue in FY2026 Q2 higher or lower than in FY2025 Q2?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2026 Q2": 16128000000.0,
+   "FY2025 Q2": 12859000000.0
+  },
+  "ticker": "INTC",
+  "id": "q03"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was TGT's revenue in FY2024 Q1 higher or lower than in FY2023 Q1?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2024 Q1": 24531000000.0,
+   "FY2023 Q1": 25322000000.0
+  },
+  "ticker": "TGT",
+  "id": "q04"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was CVNA's revenue in FY2024 Q2 higher or lower than in FY2023 Q2?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2024 Q2": 3410000000.0,
+   "FY2023 Q2": 2968000000.0
+  },
+  "ticker": "CVNA",
+  "id": "q05"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was PTON's revenue in FY2025 Q2 higher or lower than in FY2024 Q2?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2025 Q2": 673900000.0,
+   "FY2024 Q2": 743600000.0
+  },
+  "ticker": "PTON",
+  "id": "q06"
+ }
+]

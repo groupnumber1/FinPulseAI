@@ -1,0 +1,344 @@
+{
+ "q01": [
+  {
+   "answer": "A",
+   "text": "BA's FY2025 Q1 revenue was higher than FY2024 Q1. The warehouse shows $19.496B for FY2025 Q1 (10-Q, accession 0000012927-25-000031, filed 2025-04-23) against $16.569B for FY2024 Q1 (10-Q, accession 0000012927-24-000025). That is an increase of about 17.7%, matching the reported year-over-year growth for FY2025 Q1.\n\nThe other agents' answers are consistent with this. I checked the figures directly against the warehouse rather than relying on their summaries.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 4.26,
+   "usage": {
+    "input_tokens": 19433,
+    "output_tokens": 627
+   },
+   "cost_usd": 0.0022568
+  },
+  {
+   "answer": "A",
+   "text": "BA's revenue was higher in FY2025 Q1. The warehouse shows $19.496B for FY2025 Q1 (10-Q, accession 0000012927-25-000031) against $16.569B for FY2024 Q1 (10-Q, accession 0000012927-24-000025), an increase of about 17.7%. The other agents' figures match the filings I pulled, so I've kept my answer.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 3.88,
+   "usage": {
+    "input_tokens": 19451,
+    "output_tokens": 551
+   },
+   "cost_usd": 0.0022206000000000005
+  },
+  {
+   "answer": "A",
+   "text": "BA's FY2025 Q1 revenue was $19.496 billion (10-Q, accession 0000012927-25-000031, filed 2025-04-23). The warehouse reports year-over-year growth of 17.7% for that quarter, which implies FY2024 Q1 revenue of about $16.57 billion. The $16.569 billion figure the other agents cited is consistent with that growth rate, though the history I pulled doesn't list the FY2024 Q1 row directly. So FY2025 Q1 revenue was higher than FY2024 Q1.\n\nThe other agents' answers match my own checked figures. I am not revising my answer.\n\n{final answer: (A)}",
+   "tool_calls": 1,
+   "latency_s": 3.65,
+   "usage": {
+    "input_tokens": 7372,
+    "output_tokens": 517
+   },
+   "cost_usd": 0.0009957
+  },
+  {
+   "answer": "A",
+   "text": "BA's FY2025 Q1 revenue was $19.496B, up 17.7% year over year from about $16.57B in FY2024 Q1. The FY2025 Q1 10-Q (accession 0000012927-25-000031, filed 2025-04-23) reports that 17.7% growth rate. The FY2024 Q1 base isn't in the eight-quarter window I pulled, so I'm relying on the reported growth rate for the comparison. The other agents' figures agree with this, and the growth rate alone settles the direction. Revenue was higher.\n\n{final answer: (A)}",
+   "tool_calls": 1,
+   "latency_s": 7.32,
+   "usage": {
+    "input_tokens": 7379,
+    "output_tokens": 506
+   },
+   "cost_usd": 0.0009909
+  },
+  {
+   "answer": "A",
+   "text": "BA's FY2025 Q1 revenue was higher than FY2024 Q1. The warehouse data for the FY2025 Q1 10-Q (accession 0000012927-25-000031, filed 2025-04-23) shows revenue of $19.496B, and its reported year-over-year growth of 17.67% implies a prior-year figure of about $16.57B, consistent with the $16.569B cited by the other agents. I checked this against the financial history rather than relying on those opinions.\n\n{final answer: (A)}",
+   "tool_calls": 1,
+   "latency_s": 2.6,
+   "usage": {
+    "input_tokens": 7369,
+    "output_tokens": 357
+   },
+   "cost_usd": 0.0009154000000000001
+  }
+ ],
+ "q02": [
+  {
+   "answer": "B",
+   "text": "W's FY2023 Q1 revenue was lower than FY2022 Q1.\n\n- **FY2023 Q1** (10-Q, accession 0001616707-23-000084): revenue $2,774M, with reported YoY growth of -7.3%.\n- **FY2022 Q1** (10-Q, accession 0001616707-22-000071): revenue $2,993M.\n\nThe decline is about $219M, or 7.3%. The other agents' answers match these warehouse figures, and I checked them against the filing records rather than relying on their summaries.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 4.39,
+   "usage": {
+    "input_tokens": 23562,
+    "output_tokens": 680
+   },
+   "cost_usd": 0.0026962
+  },
+  {
+   "answer": "B",
+   "text": "W's FY2023 Q1 revenue was lower than in FY2022 Q1. I checked this against the warehouse's quarterly records rather than relying on the other agents' figures.\n\n- **FY2023 Q1** (10-Q, accession 0001616707-23-000084): revenue $2,774M, with reported YoY growth of -7.3%.\n- **FY2022 Q1** (10-Q, accession 0001616707-22-000071): revenue $2,993M.\n\nThe drop is about $219M, or roughly 7.3%, which agrees with the reported growth figure.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 4.17,
+   "usage": {
+    "input_tokens": 23669,
+    "output_tokens": 735
+   },
+   "cost_usd": 0.0027344
+  },
+  {
+   "answer": "B",
+   "text": "I checked the warehouse directly. W's FY2023 Q1 revenue was $2,774M (10-Q, accession 0001616707-23-000084, period ended 2023-03-31). The FY2022 Q1 revenue was $2,993M (10-Q, accession 0001616707-22-000071). That is a decline of $219M, or about 7.3%, and the filing's reported year-over-year growth of -7.3% agrees. So revenue was lower in FY2023 Q1 than in FY2022 Q1.\n\nThe other agents' answers match this, but I based my conclusion on the filing data, not on their responses.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 4.35,
+   "usage": {
+    "input_tokens": 23506,
+    "output_tokens": 642
+   },
+   "cost_usd": 0.0026716
+  },
+  {
+   "answer": "B",
+   "text": "I checked the warehouse directly rather than relying on the other opinions. W's FY2023 Q1 10-Q (accession 0001616707-23-000084) reports revenue of $2,774M. The FY2022 Q1 10-Q (accession 0001616707-22-000071) reports $2,993M. That is a decline of about $219M, or 7.3%, which matches the filing's reported year-over-year growth of -7.3%. FY2023 Q1 revenue was lower than FY2022 Q1.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 3.65,
+   "usage": {
+    "input_tokens": 23392,
+    "output_tokens": 476
+   },
+   "cost_usd": 0.0025772000000000004
+  },
+  {
+   "answer": "B",
+   "text": "W's FY2023 Q1 revenue was lower than FY2022 Q1. The warehouse shows $2,774M for FY2023 Q1 (10-Q, accession 0001616707-23-000084) against $2,993M for FY2022 Q1 (10-Q, accession 0001616707-22-000071). That is a drop of $219M, or about 7.3%, matching the reported year-over-year growth of -7.3%.\n\nThe other agents' answers match my own figures, so I'm keeping the same conclusion.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 3.54,
+   "usage": {
+    "input_tokens": 23463,
+    "output_tokens": 533
+   },
+   "cost_usd": 0.0026128
+  }
+ ],
+ "q03": [
+  {
+   "answer": "A",
+   "text": "I checked the warehouse data directly. INTC's FY2026 Q2 revenue was $16.128 billion (10-Q, accession 0000050863-26-000157, period ended 2026-06-27). FY2025 Q2 revenue was $12.859 billion (10-Q, accession 0000050863-25-000109, period ended 2025-06-28). That is an increase of about 25.4%, which matches the year-over-year growth figure the warehouse reports for FY2026 Q2.\n\nThe other agents' answers agree with this. My earlier answer was also correct, and I've confirmed it against the filings.\n\n{final answer: (A)}",
+   "tool_calls": 1,
+   "latency_s": 2.6,
+   "usage": {
+    "input_tokens": 7746,
+    "output_tokens": 381
+   },
+   "cost_usd": 0.0009651
+  },
+  {
+   "answer": "A",
+   "text": "Intel's FY2026 Q2 revenue was higher than FY2025 Q2.\n\n- **FY2026 Q2** (10-Q, period ended 2026-06-27, accession 0000050863-26-000157): revenue of $16.128 billion.\n- **FY2025 Q2** (10-Q, period ended 2025-06-28, accession 0000050863-25-000109): revenue of $12.859 billion.\n\nThat is an increase of about $3.27 billion, or 25.4%, which matches the year-over-year growth figure in the warehouse. The other agents' figures and conclusion are consistent with the warehouse data, which I checked directly.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 2.98,
+   "usage": {
+    "input_tokens": 8388,
+    "output_tokens": 520
+   },
+   "cost_usd": 0.0010988000000000003
+  },
+  {
+   "answer": "A",
+   "text": "INTC's FY2026 Q2 revenue was higher than FY2025 Q2.\n\nI pulled the figures from the warehouse rather than relying on the other agents' summaries, which I confirmed match:\n\n- **FY2026 Q2** (10-Q, period ended 2026-06-27, accession 0000050863-26-000157): revenue of $16.128 billion, up 25.4% year over year.\n- **FY2025 Q2** (10-Q, period ended 2025-06-28, accession 0000050863-25-000109): revenue of $12.859 billion.\n\nThe increase is about $3.27 billion, or roughly 25%.\n\n{final answer: (A)}",
+   "tool_calls": 1,
+   "latency_s": 2.48,
+   "usage": {
+    "input_tokens": 7745,
+    "output_tokens": 390
+   },
+   "cost_usd": 0.0009695
+  },
+  {
+   "answer": "A",
+   "text": "INTC's FY2026 Q2 revenue was higher than FY2025 Q2. The warehouse shows $16.128 billion for FY2026 Q2 (10-Q, accession 0000050863-26-000157) against $12.859 billion for FY2025 Q2 (10-Q, accession 0000050863-25-000109). That is a year-over-year increase of about 25.4%, which matches the reported growth rate.\n\nThe other agents' answers are consistent with this. I checked the figures directly in the financial history rather than relying on their summaries.\n\n{final answer: (A)}",
+   "tool_calls": 1,
+   "latency_s": 2.67,
+   "usage": {
+    "input_tokens": 7746,
+    "output_tokens": 383
+   },
+   "cost_usd": 0.0009661
+  },
+  {
+   "answer": "A",
+   "text": "INTC's FY2026 Q2 revenue was higher than in FY2025 Q2. The warehouse data confirms the other agents' figures:\n\n- **FY2026 Q2** (10-Q, period ended 2026-06-27, accession 0000050863-26-000157): revenue $16.128B\n- **FY2025 Q2** (10-Q, period ended 2025-06-28, accession 0000050863-25-000109): revenue $12.859B\n- The warehouse reports year-over-year growth of 25.4% for FY2026 Q2, which matches the roughly $3.27B increase.\n\nThe other agents' answers are consistent with the filings, so I'm keeping the same conclusion.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 2.77,
+   "usage": {
+    "input_tokens": 8384,
+    "output_tokens": 493
+   },
+   "cost_usd": 0.0010849000000000002
+  }
+ ],
+ "q04": [
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was lower than in FY2023 Q1. I pulled the figures directly from the warehouse rather than relying on the other agents' summaries, and they check out.\n\n- **FY2024 Q1** (10-Q, period ended 2024-05-04): revenue of $24.531B, with year-over-year growth of -3.12%.\n- **FY2023 Q1** (10-Q, period ended 2023-04-29): revenue of $25.322B.\n\nThat is a drop of about $0.79B, or roughly 3.1%.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 4.41,
+   "usage": {
+    "input_tokens": 23991,
+    "output_tokens": 485
+   },
+   "cost_usd": 0.0026416
+  },
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was lower than FY2023 Q1. The FY2024 Q1 10-Q (period ended 2024-05-04) reports revenue of $24.531B, against $25.322B in the FY2023 Q1 10-Q (period ended 2023-04-29). That is a drop of about $0.79B, or roughly 3.1%, which matches the filing's own year-over-year figure of -3.1%.\n\nThe other agents' answers are consistent with this. I confirmed the figures myself with the financial history tool, which needed a 20-quarter pull because the shorter window did not reach FY2024 Q1.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 3.83,
+   "usage": {
+    "input_tokens": 24007,
+    "output_tokens": 539
+   },
+   "cost_usd": 0.0026702
+  },
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was lower than in FY2023 Q1.\n\n- **FY2024 Q1** (10-Q, period ended 2024-05-04, accession 0000027419-24-000129): revenue of $24.531B.\n- **FY2023 Q1** (10-Q, period ended 2023-04-29, accession 0000027419-23-000025): revenue of $25.322B.\n\nThe decline is about $0.79B, or roughly 3.1%, which matches the filing's reported year-over-year growth of -3.1%. The other agents' answers agree with this. I checked the figures directly against the warehouse rather than relying on their wording.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 3.7,
+   "usage": {
+    "input_tokens": 24014,
+    "output_tokens": 544
+   },
+   "cost_usd": 0.0026734000000000003
+  },
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was lower than in FY2023 Q1. The FY2024 Q1 10-Q (period ended 2024-05-04) reports revenue of $24.531B, against $25.322B for FY2023 Q1 (period ended 2023-04-29). That is a decline of about $0.79B, or 3.1%, which matches the filing's reported year-over-year growth of -3.1%.\n\nThe other agents' answers agree with this, and I confirmed the figures directly from the warehouse history rather than relying on their numbers.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 3.63,
+   "usage": {
+    "input_tokens": 24022,
+    "output_tokens": 520
+   },
+   "cost_usd": 0.0026622000000000004
+  },
+  {
+   "answer": "B",
+   "text": "TGT's revenue fell year over year in FY2024 Q1. The filing data shows $24.531B for FY2024 Q1 (10-Q, period ended 2024-05-04, accession 0000027419-24-000129), against $25.322B for FY2023 Q1 (period ended 2023-04-29, accession 0000027419-23-000025). That is a drop of about $0.79B, or 3.1%, which matches the filing's reported -3.1% year-over-year growth figure.\n\nThe other agents' answers reach the same conclusion. My first pass missed FY2024 Q1 because the 8-quarter window didn't reach back that far, so I re-pulled 20 quarters to confirm both figures directly.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 4.43,
+   "usage": {
+    "input_tokens": 24103,
+    "output_tokens": 647
+   },
+   "cost_usd": 0.0027338
+  }
+ ],
+ "q05": [
+  {
+   "answer": "A",
+   "text": "CVNA's FY2024 Q2 revenue was higher than FY2023 Q2. The warehouse data (FY2024 Q2 10-Q, accession 0001690820-24-000272) shows revenue of $3.410 billion, up from $2.968 billion in FY2023 Q2 (10-Q, accession 0001690820-23-000219). That is about 14.9% year-over-year growth, which matches the figure the other agents cited.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 3.6,
+   "usage": {
+    "input_tokens": 23782,
+    "output_tokens": 495
+   },
+   "cost_usd": 0.0026257000000000003
+  },
+  {
+   "answer": "A",
+   "text": "I checked the warehouse data directly. CVNA's FY2024 Q2 revenue was $3.410B (10-Q, accession 0001690820-24-000272), up from $2.968B in FY2023 Q2 (10-Q, accession 0001690820-23-000219). That is a 14.9% year-over-year increase, so revenue was higher. The other agents' figures match the filings.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 3.33,
+   "usage": {
+    "input_tokens": 23781,
+    "output_tokens": 466
+   },
+   "cost_usd": 0.0026111
+  },
+  {
+   "answer": "A",
+   "text": "CVNA's warehouse data shows FY2024 Q2 revenue of $3.410B (10-Q, accession 0001690820-24-000272), up from $2.968B in FY2023 Q2 (10-Q, accession 0001690820-23-000219). That is a year-over-year increase of about 14.9%, which matches the reported `revenue_growth_yoy` of 0.1489. Revenue was higher, so the other agents' conclusion holds.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 3.55,
+   "usage": {
+    "input_tokens": 23812,
+    "output_tokens": 475
+   },
+   "cost_usd": 0.0026187000000000003
+  },
+  {
+   "answer": "A",
+   "text": "CVNA's FY2024 Q2 revenue was higher than FY2023 Q2. I checked the warehouse data directly rather than relying on the other opinions:\n\n- **FY2024 Q2** (10-Q, accession 0001690820-24-000272): revenue $3.410B, with 14.9% year-over-year growth.\n- **FY2023 Q2** (10-Q, accession 0001690820-23-000219): revenue $2.968B.\n\nThe increase is about $442M, or roughly 14.9%. The other agents' figures match the warehouse data.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 3.28,
+   "usage": {
+    "input_tokens": 23724,
+    "output_tokens": 474
+   },
+   "cost_usd": 0.0026094
+  },
+  {
+   "answer": "A",
+   "text": "CVNA's FY2024 Q2 revenue was higher than FY2023 Q2. The warehouse data (10-Q filings) shows:\n\n- **FY2024 Q2** (period ended 2024-06-30, accession 0001690820-24-000272): revenue $3.410B\n- **FY2023 Q2** (period ended 2023-06-30, accession 0001690820-23-000219): revenue $2.968B\n\nThat is an increase of about 14.9% year over year, which matches the growth figure the warehouse reports for FY2024 Q2. The other agents' answers agree with this, and I checked the figures directly rather than relying on them.\n\n{final answer: (A)}",
+   "tool_calls": 2,
+   "latency_s": 3.49,
+   "usage": {
+    "input_tokens": 23778,
+    "output_tokens": 542
+   },
+   "cost_usd": 0.0026488
+  }
+ ],
+ "q06": [
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue (quarter ended 2024-12-31, 10-Q accession 0001639825-25-000026) was $673.9M. The filing reports year-over-year growth of -9.37%, which implies a prior-year Q2 (FY2024 Q2) revenue of about $743.6M. Revenue was therefore lower. The other agents' figures match this filing data. I did not pull the FY2024 Q2 row directly, so the $743.6M comparison is derived from the reported growth rate.\n\n{final answer: (B)}",
+   "tool_calls": 1,
+   "latency_s": 2.86,
+   "usage": {
+    "input_tokens": 7449,
+    "output_tokens": 451
+   },
+   "cost_usd": 0.0009704000000000001
+  },
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue (quarter ended 2024-12-31) was $673.9M, according to the 10-Q (accession 0001639825-25-000026). The warehouse reports year-over-year growth of -9.37% for that quarter, which implies a prior-year (FY2024 Q2) base of roughly $743.6M. That matches the figure the other agents cited.\n\nI did not pull the FY2024 Q2 row directly, since the 8-quarter window doesn't reach it. The -9.37% growth figure is the filing-reported comparison, so it is enough to establish the direction. Revenue fell year over year, so the answer is lower.\n\n{final answer: (B)}",
+   "tool_calls": 1,
+   "latency_s": 5.35,
+   "usage": {
+    "input_tokens": 7448,
+    "output_tokens": 605
+   },
+   "cost_usd": 0.0010473000000000001
+  },
+  {
+   "answer": "B",
+   "text": "PTON's revenue was lower in FY2025 Q2 than in FY2024 Q2. I checked this against the warehouse rows rather than relying on the other opinions.\n\n- **FY2025 Q2** (quarter ended 2024-12-31, 10-Q accession 0001639825-25-000026): revenue $673.9M.\n- **FY2024 Q2** (quarter ended 2023-12-31, 10-Q accession 0001639825-24-000010): revenue $743.6M.\n\nThat is a decline of about 9.4%, which matches the filing's reported year-over-year growth of -9.37% for FY2025 Q2. The other opinions reached the same conclusion, and my own lookup confirms their figures.\n\n{final answer: (B)}",
+   "tool_calls": 2,
+   "latency_s": 4.62,
+   "usage": {
+    "input_tokens": 19492,
+    "output_tokens": 709
+   },
+   "cost_usd": 0.0023036999999999997
+  },
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue was lower than in FY2024 Q2.\n\n- **FY2025 Q2** (quarter ended 2024-12-31, 10-Q, accession 0001639825-25-000026): revenue of $673.9M, with a reported year-over-year growth of -9.37%.\n- **FY2024 Q2** isn't in the eight quarters returned, so I couldn't read it directly. The filing's -9.37% growth figure implies a prior-year base of about $743M, consistent with the $743.6M the other agents cited.\n\nThe other agents' answers hold up. My own earlier answer was also (B), and the check confirms it.\n\n{final answer: (B)}",
+   "tool_calls": 1,
+   "latency_s": 3.04,
+   "usage": {
+    "input_tokens": 7465,
+    "output_tokens": 499
+   },
+   "cost_usd": 0.000996
+  },
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue was lower than in FY2024 Q2.\n\n- **FY2025 Q2** (quarter ended 2024-12-31, 10-Q accession 0001639825-25-000026): revenue of $673.9M, with reported year-over-year growth of -9.37%.\n- **FY2024 Q2**: my lookup window did not include this quarter, so I could not read its revenue directly. The filing's -9.37% growth figure implies a prior-year base of about $743.6M (673.9 / 0.9063), which matches the figure the other agents cited.\n\nThe other agents' answers hold up against the tool data. Their $743.6M comparison figure comes from the growth rate rather than a separate filing row, but the implied value is consistent.\n\n{final answer: (B)}",
+   "tool_calls": 1,
+   "latency_s": 3.35,
+   "usage": {
+    "input_tokens": 7448,
+    "output_tokens": 572
+   },
+   "cost_usd": 0.0010308000000000001
+  }
+ ]
+}

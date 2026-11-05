@@ -1,0 +1,1132 @@
+[
+ {
+  "template": "yoy_direction",
+  "question": "Was BA's revenue in FY2025 Q1 higher or lower than in FY2024 Q1?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2025 Q1": 19496000000.0,
+   "FY2024 Q1": 16569000000.0
+  },
+  "ticker": "BA",
+  "id": "q01"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was W's revenue in FY2023 Q1 higher or lower than in FY2022 Q1?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2023 Q1": 2774000000.0,
+   "FY2022 Q1": 2993000000.0
+  },
+  "ticker": "W",
+  "id": "q02"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was INTC's revenue in FY2026 Q2 higher or lower than in FY2025 Q2?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2026 Q2": 16128000000.0,
+   "FY2025 Q2": 12859000000.0
+  },
+  "ticker": "INTC",
+  "id": "q03"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was TGT's revenue in FY2024 Q1 higher or lower than in FY2023 Q1?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2024 Q1": 24531000000.0,
+   "FY2023 Q1": 25322000000.0
+  },
+  "ticker": "TGT",
+  "id": "q04"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was CVNA's revenue in FY2024 Q2 higher or lower than in FY2023 Q2?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2024 Q2": 3410000000.0,
+   "FY2023 Q2": 2968000000.0
+  },
+  "ticker": "CVNA",
+  "id": "q05"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was PTON's revenue in FY2025 Q2 higher or lower than in FY2024 Q2?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2025 Q2": 673900000.0,
+   "FY2024 Q2": 743600000.0
+  },
+  "ticker": "PTON",
+  "id": "q06"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was DIS's revenue in FY2024 Q3 higher or lower than in FY2023 Q3?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2024 Q3": 23155000000.0,
+   "FY2023 Q3": 22330000000.0
+  },
+  "ticker": "DIS",
+  "id": "q07"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was AAPL's revenue in FY2023 Q3 higher or lower than in FY2022 Q3?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2023 Q3": 81797000000.0,
+   "FY2022 Q3": 82959000000.0
+  },
+  "ticker": "AAPL",
+  "id": "q08"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was MSFT's revenue in FY2023 Q4 higher or lower than in FY2022 Q4?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2023 Q4": 56189000000.0,
+   "FY2022 Q4": 51865000000.0
+  },
+  "ticker": "MSFT",
+  "id": "q09"
+ },
+ {
+  "template": "yoy_direction",
+  "question": "Was BA's revenue in FY2024 Q2 higher or lower than in FY2023 Q2?",
+  "options": [
+   "Higher",
+   "Lower"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2024 Q2": 16866000000.0,
+   "FY2023 Q2": 19751000000.0
+  },
+  "ticker": "BA",
+  "id": "q10"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2022 Q4, was W's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "A",
+  "evidence": {
+   "operating_cash_flow": 98000000.0,
+   "net_income": -351000000.0
+  },
+  "ticker": "W",
+  "id": "q11"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2026 Q1, was DIS's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "B",
+  "evidence": {
+   "operating_cash_flow": 735000000.0,
+   "net_income": 2402000000.0
+  },
+  "ticker": "DIS",
+  "id": "q12"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2023 Q3, was MSFT's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "A",
+  "evidence": {
+   "operating_cash_flow": 24441000000.0,
+   "net_income": 18299000000.0
+  },
+  "ticker": "MSFT",
+  "id": "q13"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2024 Q2, was AAPL's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "B",
+  "evidence": {
+   "operating_cash_flow": 22690000000.0,
+   "net_income": 23636000000.0
+  },
+  "ticker": "AAPL",
+  "id": "q14"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2025 Q4, was V's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "A",
+  "evidence": {
+   "operating_cash_flow": 6238000000.0,
+   "net_income": 5090000000.0
+  },
+  "ticker": "V",
+  "id": "q15"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2022 Q1, was INTC's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "B",
+  "evidence": {
+   "operating_cash_flow": 5891000000.0,
+   "net_income": 8113000000.0
+  },
+  "ticker": "INTC",
+  "id": "q16"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2022 Q3, was BA's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "A",
+  "evidence": {
+   "operating_cash_flow": 3190000000.0,
+   "net_income": -3275000000.0
+  },
+  "ticker": "BA",
+  "id": "q17"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2024 Q3, was CCL's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "B",
+  "evidence": {
+   "operating_cash_flow": 1205000000.0,
+   "net_income": 1735000000.0
+  },
+  "ticker": "CCL",
+  "id": "q18"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2024 Q1, was PTON's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "A",
+  "evidence": {
+   "operating_cash_flow": -79200000.0,
+   "net_income": -159300000.0
+  },
+  "ticker": "PTON",
+  "id": "q19"
+ },
+ {
+  "template": "cash_vs_income",
+  "question": "In FY2024 Q4, was CVNA's operating cash flow larger than its net income?",
+  "options": [
+   "Yes",
+   "No"
+  ],
+  "answer": "B",
+  "evidence": {
+   "operating_cash_flow": 60000000.0,
+   "net_income": 79000000.0
+  },
+  "ticker": "CVNA",
+  "id": "q20"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2024 Q4 through FY2025 Q3, in how many quarters did TGT report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2024 Q4": 1103000000.0,
+   "FY2025 Q1": 1036000000.0,
+   "FY2025 Q2": 935000000.0,
+   "FY2025 Q3": 689000000.0
+  },
+  "ticker": "TGT",
+  "id": "q21"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2023 Q1 through FY2023 Q4, in how many quarters did DIS report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2023 Q1": 1279000000.0,
+   "FY2023 Q2": 1271000000.0,
+   "FY2023 Q3": -460000000.0,
+   "FY2023 Q4": 264000000.0
+  },
+  "ticker": "DIS",
+  "id": "q22"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2022 Q1 through FY2022 Q4, in how many quarters did INTC report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "C",
+  "evidence": {
+   "FY2022 Q1": 8113000000.0,
+   "FY2022 Q2": -454000000.0,
+   "FY2022 Q3": 1019000000.0,
+   "FY2022 Q4": -664000000.0
+  },
+  "ticker": "INTC",
+  "id": "q23"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2024 Q3 through FY2025 Q2, in how many quarters did W report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "D",
+  "evidence": {
+   "FY2024 Q3": -74000000.0,
+   "FY2024 Q4": -128000000.0,
+   "FY2025 Q1": -113000000.0,
+   "FY2025 Q2": 15000000.0
+  },
+  "ticker": "W",
+  "id": "q24"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2022 Q2 through FY2023 Q1, in how many quarters did PTON report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "E",
+  "evidence": {
+   "FY2022 Q2": -439400000.0,
+   "FY2022 Q3": -757100000.0,
+   "FY2022 Q4": -1255300000.0,
+   "FY2023 Q1": -408500000.0
+  },
+  "ticker": "PTON",
+  "id": "q25"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2022 Q4 through FY2023 Q3, in how many quarters did AAPL report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2022 Q4": 20721000000.0,
+   "FY2023 Q1": 29998000000.0,
+   "FY2023 Q2": 24160000000.0,
+   "FY2023 Q3": 19881000000.0
+  },
+  "ticker": "AAPL",
+  "id": "q26"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2024 Q1 through FY2024 Q4, in how many quarters did CCL report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2024 Q1": -214000000.0,
+   "FY2024 Q2": 92000000.0,
+   "FY2024 Q3": 1735000000.0,
+   "FY2024 Q4": 303000000.0
+  },
+  "ticker": "CCL",
+  "id": "q27"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2023 Q2 through FY2024 Q1, in how many quarters did CVNA report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "C",
+  "evidence": {
+   "FY2023 Q2": -58000000.0,
+   "FY2023 Q3": 782000000.0,
+   "FY2023 Q4": -114000000.0,
+   "FY2024 Q1": 28000000.0
+  },
+  "ticker": "CVNA",
+  "id": "q28"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2025 Q3 through FY2026 Q2, in how many quarters did BA report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "D",
+  "evidence": {
+   "FY2025 Q3": -5337000000.0,
+   "FY2025 Q4": 8220000000.0,
+   "FY2026 Q1": -4000000.0,
+   "FY2026 Q2": -444000000.0
+  },
+  "ticker": "BA",
+  "id": "q29"
+ },
+ {
+  "template": "count_losses",
+  "question": "In the four fiscal quarters FY2024 Q1 through FY2024 Q4, in how many quarters did BA report a net loss?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "answer": "E",
+  "evidence": {
+   "FY2024 Q1": -343000000.0,
+   "FY2024 Q2": -1439000000.0,
+   "FY2024 Q3": -6170000000.0,
+   "FY2024 Q4": -3865000000.0
+  },
+  "ticker": "BA",
+  "id": "q30"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had AAPL's highest revenue: FY2026 Q1, FY2026 Q3, FY2026 Q2, FY2025 Q4?",
+  "options": [
+   "FY2026 Q1",
+   "FY2026 Q3",
+   "FY2026 Q2",
+   "FY2025 Q4"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2025 Q4": 102466000000.0,
+   "FY2026 Q1": 143756000000.0,
+   "FY2026 Q2": 111184000000.0,
+   "FY2026 Q3": 109417000000.0
+  },
+  "ticker": "AAPL",
+  "id": "q31"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had CVNA's highest revenue: FY2023 Q3, FY2023 Q2, FY2023 Q1, FY2022 Q4?",
+  "options": [
+   "FY2023 Q3",
+   "FY2023 Q2",
+   "FY2023 Q1",
+   "FY2022 Q4"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2022 Q4": 2837000000.0,
+   "FY2023 Q1": 2606000000.0,
+   "FY2023 Q2": 2968000000.0,
+   "FY2023 Q3": 2773000000.0
+  },
+  "ticker": "CVNA",
+  "id": "q32"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had V's highest revenue: FY2025 Q2, FY2025 Q3, FY2025 Q4, FY2025 Q1?",
+  "options": [
+   "FY2025 Q2",
+   "FY2025 Q3",
+   "FY2025 Q4",
+   "FY2025 Q1"
+  ],
+  "answer": "C",
+  "evidence": {
+   "FY2025 Q1": 9510000000.0,
+   "FY2025 Q2": 9594000000.0,
+   "FY2025 Q3": 10172000000.0,
+   "FY2025 Q4": 10724000000.0
+  },
+  "ticker": "V",
+  "id": "q33"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had COST's highest revenue: FY2024 Q2, FY2024 Q3, FY2024 Q1, FY2024 Q4?",
+  "options": [
+   "FY2024 Q2",
+   "FY2024 Q3",
+   "FY2024 Q1",
+   "FY2024 Q4"
+  ],
+  "answer": "D",
+  "evidence": {
+   "FY2024 Q1": 57799000000.0,
+   "FY2024 Q2": 58442000000.0,
+   "FY2024 Q3": 58515000000.0,
+   "FY2024 Q4": 79697000000.0
+  },
+  "ticker": "COST",
+  "id": "q34"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had TGT's highest revenue: FY2024 Q4, FY2024 Q2, FY2025 Q1, FY2024 Q3?",
+  "options": [
+   "FY2024 Q4",
+   "FY2024 Q2",
+   "FY2025 Q1",
+   "FY2024 Q3"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2024 Q2": 25452000000.0,
+   "FY2024 Q3": 25668000000.0,
+   "FY2024 Q4": 30915000000.0,
+   "FY2025 Q1": 23846000000.0
+  },
+  "ticker": "TGT",
+  "id": "q35"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had BA's highest revenue: FY2023 Q1, FY2022 Q4, FY2023 Q3, FY2023 Q2?",
+  "options": [
+   "FY2023 Q1",
+   "FY2022 Q4",
+   "FY2023 Q3",
+   "FY2023 Q2"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2022 Q4": 19980000000.0,
+   "FY2023 Q1": 17921000000.0,
+   "FY2023 Q2": 19751000000.0,
+   "FY2023 Q3": 18104000000.0
+  },
+  "ticker": "BA",
+  "id": "q36"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had PTON's highest revenue: FY2025 Q3, FY2025 Q4, FY2025 Q2, FY2026 Q1?",
+  "options": [
+   "FY2025 Q3",
+   "FY2025 Q4",
+   "FY2025 Q2",
+   "FY2026 Q1"
+  ],
+  "answer": "C",
+  "evidence": {
+   "FY2025 Q2": 673900000.0,
+   "FY2025 Q3": 624000000.0,
+   "FY2025 Q4": 606900000.0,
+   "FY2026 Q1": 550800000.0
+  },
+  "ticker": "PTON",
+  "id": "q37"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had CCL's highest revenue: FY2023 Q4, FY2023 Q1, FY2023 Q2, FY2023 Q3?",
+  "options": [
+   "FY2023 Q4",
+   "FY2023 Q1",
+   "FY2023 Q2",
+   "FY2023 Q3"
+  ],
+  "answer": "D",
+  "evidence": {
+   "FY2023 Q1": 4432000000.0,
+   "FY2023 Q2": 4911000000.0,
+   "FY2023 Q3": 6854000000.0,
+   "FY2023 Q4": 5396000000.0
+  },
+  "ticker": "CCL",
+  "id": "q38"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had MSFT's highest revenue: FY2024 Q1, FY2023 Q4, FY2023 Q3, FY2023 Q2?",
+  "options": [
+   "FY2024 Q1",
+   "FY2023 Q4",
+   "FY2023 Q3",
+   "FY2023 Q2"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2023 Q2": 52747000000.0,
+   "FY2023 Q3": 52857000000.0,
+   "FY2023 Q4": 56189000000.0,
+   "FY2024 Q1": 56517000000.0
+  },
+  "ticker": "MSFT",
+  "id": "q39"
+ },
+ {
+  "template": "peak_quarter",
+  "question": "Which of these quarters had DIS's highest revenue: FY2024 Q3, FY2025 Q1, FY2024 Q4, FY2025 Q2?",
+  "options": [
+   "FY2024 Q3",
+   "FY2025 Q1",
+   "FY2024 Q4",
+   "FY2025 Q2"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2024 Q3": 23155000000.0,
+   "FY2024 Q4": 22574000000.0,
+   "FY2025 Q1": 24690000000.0,
+   "FY2025 Q2": 23621000000.0
+  },
+  "ticker": "DIS",
+  "id": "q40"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did INTC's operating margin change from FY2022 Q1 to FY2023 Q1?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2022 Q1": 0.2365280881,
+   "FY2023 Q1": -0.1253094324,
+   "change_pp": -36.18
+  },
+  "ticker": "INTC",
+  "id": "q41"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did CVNA's operating margin change from FY2025 Q2 to FY2026 Q2?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2025 Q2": 0.1055785124,
+   "FY2026 Q2": 0.0921908894,
+   "change_pp": -1.34
+  },
+  "ticker": "CVNA",
+  "id": "q42"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did MSFT's operating margin change from FY2022 Q4 to FY2023 Q4?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "C",
+  "evidence": {
+   "FY2022 Q4": 0.3959124651,
+   "FY2023 Q4": 0.431650323,
+   "change_pp": 3.57
+  },
+  "ticker": "MSFT",
+  "id": "q43"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did PTON's operating margin change from FY2024 Q2 to FY2025 Q2?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "D",
+  "evidence": {
+   "FY2024 Q2": -0.2516137708,
+   "FY2025 Q2": -0.0681109957,
+   "change_pp": 18.35
+  },
+  "ticker": "PTON",
+  "id": "q44"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did BA's operating margin change from FY2023 Q4 to FY2024 Q4?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2023 Q4": 0.0128531202,
+   "FY2024 Q4": -0.2473428684,
+   "change_pp": -26.02
+  },
+  "ticker": "BA",
+  "id": "q45"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did V's operating margin change from FY2021 Q4 to FY2022 Q4?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2021 Q4": 0.657874676,
+   "FY2022 Q4": 0.6532682676,
+   "change_pp": -0.46
+  },
+  "ticker": "V",
+  "id": "q46"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did AAPL's operating margin change from FY2023 Q1 to FY2024 Q1?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "C",
+  "evidence": {
+   "FY2023 Q1": 0.3074244157,
+   "FY2024 Q1": 0.337637466,
+   "change_pp": 3.02
+  },
+  "ticker": "AAPL",
+  "id": "q47"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did CCL's operating margin change from FY2022 Q3 to FY2023 Q3?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "D",
+  "evidence": {
+   "FY2022 Q3": -0.0648083624,
+   "FY2023 Q3": 0.2369419317,
+   "change_pp": 30.18
+  },
+  "ticker": "CCL",
+  "id": "q48"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did W's operating margin change from FY2021 Q3 to FY2022 Q3?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "A",
+  "evidence": {
+   "FY2021 Q3": -0.0224287087,
+   "FY2022 Q3": -0.1309859155,
+   "change_pp": -10.86
+  },
+  "ticker": "W",
+  "id": "q49"
+ },
+ {
+  "template": "margin_change",
+  "question": "How did DIS's operating margin change from FY2021 Q4 to FY2022 Q4?",
+  "options": [
+   "Fell more than 5 percentage points",
+   "Fell 0 to 5 percentage points",
+   "Rose 0 to 5 percentage points",
+   "Rose more than 5 percentage points"
+  ],
+  "answer": "B",
+  "evidence": {
+   "FY2021 Q4": 0.0856264163,
+   "FY2022 Q4": 0.0792555831,
+   "change_pp": -0.64
+  },
+  "ticker": "DIS",
+  "id": "q50"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest operating margin: DIS in FY2026 Q3, COST in FY2026 Q2, AAPL in FY2026 Q4?",
+  "options": [
+   "DIS",
+   "COST",
+   "AAPL"
+  ],
+  "answer": "C",
+  "evidence": {
+   "DIS": {
+    "fiscal_label": "FY2026 Q3",
+    "operating_margin": 0.2200174271
+   },
+   "COST": {
+    "fiscal_label": "FY2026 Q2",
+    "operating_margin": 0.0374441427
+   },
+   "AAPL": {
+    "fiscal_label": "FY2026 Q4",
+    "operating_margin": 0.3112502948
+   }
+  },
+  "ticker": "DIS,COST,AAPL",
+  "id": "q51"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest operating margin: TGT in FY2025 Q1, MSFT in FY2026 Q2, AAPL in FY2026 Q3?",
+  "options": [
+   "TGT",
+   "MSFT",
+   "AAPL"
+  ],
+  "answer": "B",
+  "evidence": {
+   "TGT": {
+    "fiscal_label": "FY2025 Q1",
+    "operating_margin": 0.0617294305
+   },
+   "MSFT": {
+    "fiscal_label": "FY2026 Q2",
+    "operating_margin": 0.4709436098
+   },
+   "AAPL": {
+    "fiscal_label": "FY2026 Q3",
+    "operating_margin": 0.3262290138
+   }
+  },
+  "ticker": "TGT,MSFT,AAPL",
+  "id": "q52"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest operating margin: TGT in FY2025 Q3, PTON in FY2026 Q1, MSFT in FY2026 Q4?",
+  "options": [
+   "TGT",
+   "PTON",
+   "MSFT"
+  ],
+  "answer": "C",
+  "evidence": {
+   "TGT": {
+    "fiscal_label": "FY2025 Q3",
+    "operating_margin": 0.0375148397
+   },
+   "PTON": {
+    "fiscal_label": "FY2026 Q1",
+    "operating_margin": 0.0749818446
+   },
+   "MSFT": {
+    "fiscal_label": "FY2026 Q4",
+    "operating_margin": 0.4511093582
+   }
+  },
+  "ticker": "TGT,PTON,MSFT",
+  "id": "q53"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest current ratio: AAPL in FY2025 Q4, TGT in FY2024 Q3, MSFT in FY2026 Q4?",
+  "options": [
+   "AAPL",
+   "TGT",
+   "MSFT"
+  ],
+  "answer": "C",
+  "evidence": {
+   "AAPL": {
+    "fiscal_label": "FY2025 Q4",
+    "current_ratio": 0.8932929222
+   },
+   "TGT": {
+    "fiscal_label": "FY2024 Q3",
+    "current_ratio": 0.9431901615
+   },
+   "MSFT": {
+    "fiscal_label": "FY2026 Q4",
+    "current_ratio": 1.230327262
+   }
+  },
+  "ticker": "AAPL,TGT,MSFT",
+  "id": "q54"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest net margin: COST in FY2025 Q3, MSFT in FY2025 Q4, V in FY2025 Q3?",
+  "options": [
+   "COST",
+   "MSFT",
+   "V"
+  ],
+  "answer": "C",
+  "evidence": {
+   "COST": {
+    "fiscal_label": "FY2025 Q3",
+    "net_margin": 0.0301083775
+   },
+   "MSFT": {
+    "fiscal_label": "FY2025 Q4",
+    "net_margin": 0.356261692
+   },
+   "V": {
+    "fiscal_label": "FY2025 Q3",
+    "net_margin": 0.5182854896
+   }
+  },
+  "ticker": "COST,MSFT,V",
+  "id": "q55"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest net margin: BA in FY2025 Q3, AAPL in FY2026 Q4, DIS in FY2025 Q2?",
+  "options": [
+   "BA",
+   "AAPL",
+   "DIS"
+  ],
+  "answer": "B",
+  "evidence": {
+   "BA": {
+    "fiscal_label": "FY2025 Q3",
+    "net_margin": -0.2293510958
+   },
+   "AAPL": {
+    "fiscal_label": "FY2026 Q4",
+    "net_margin": 0.2682722294
+   },
+   "DIS": {
+    "fiscal_label": "FY2025 Q2",
+    "net_margin": 0.1386478134
+   }
+  },
+  "ticker": "BA,AAPL,DIS",
+  "id": "q56"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest net margin: DIS in FY2025 Q3, INTC in FY2026 Q3, CVNA in FY2025 Q1?",
+  "options": [
+   "DIS",
+   "INTC",
+   "CVNA"
+  ],
+  "answer": "A",
+  "evidence": {
+   "DIS": {
+    "fiscal_label": "FY2025 Q3",
+    "net_margin": 0.2224947146
+   },
+   "INTC": {
+    "fiscal_label": "FY2026 Q3",
+    "net_margin": 0.2010537153
+   },
+   "CVNA": {
+    "fiscal_label": "FY2025 Q1",
+    "net_margin": 0.0510396975
+   }
+  },
+  "ticker": "DIS,INTC,CVNA",
+  "id": "q57"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest operating margin: AAPL in FY2025 Q3, PTON in FY2025 Q1, CVNA in FY2026 Q3?",
+  "options": [
+   "AAPL",
+   "PTON",
+   "CVNA"
+  ],
+  "answer": "A",
+  "evidence": {
+   "AAPL": {
+    "fiscal_label": "FY2025 Q3",
+    "operating_margin": 0.2999064188
+   },
+   "PTON": {
+    "fiscal_label": "FY2025 Q1",
+    "operating_margin": 0.021331058
+   },
+   "CVNA": {
+    "fiscal_label": "FY2026 Q3",
+    "operating_margin": 0.0888059701
+   }
+  },
+  "ticker": "AAPL,PTON,CVNA",
+  "id": "q58"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest current ratio: CVNA in FY2026 Q2, INTC in FY2025 Q3, V in FY2026 Q1?",
+  "options": [
+   "CVNA",
+   "INTC",
+   "V"
+  ],
+  "answer": "A",
+  "evidence": {
+   "CVNA": {
+    "fiscal_label": "FY2026 Q2",
+    "current_ratio": 3.9264345267
+   },
+   "INTC": {
+    "fiscal_label": "FY2025 Q3",
+    "current_ratio": 1.6017277146
+   },
+   "V": {
+    "fiscal_label": "FY2026 Q1",
+    "current_ratio": 1.1113333968
+   }
+  },
+  "ticker": "CVNA,INTC,V",
+  "id": "q59"
+ },
+ {
+  "template": "compare_three",
+  "question": "Which company had the highest operating margin: PTON in FY2025 Q4, AAPL in FY2026 Q4, CVNA in FY2026 Q3?",
+  "options": [
+   "PTON",
+   "AAPL",
+   "CVNA"
+  ],
+  "answer": "B",
+  "evidence": {
+   "PTON": {
+    "fiscal_label": "FY2025 Q4",
+    "operating_margin": 0.0487724502
+   },
+   "AAPL": {
+    "fiscal_label": "FY2026 Q4",
+    "operating_margin": 0.3112502948
+   },
+   "CVNA": {
+    "fiscal_label": "FY2026 Q3",
+    "operating_margin": 0.0888059701
+   }
+  },
+  "ticker": "PTON,AAPL,CVNA",
+  "id": "q60"
+ }
+]

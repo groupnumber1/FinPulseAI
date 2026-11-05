@@ -1,0 +1,374 @@
+{
+ "q01": [
+  {
+   "answer": "A",
+   "text": "BA's revenue rose year over year. FY2025 Q1 revenue was $19.496B, up from $16.569B in FY2024 Q1, about 17.7% growth. The filing's reported YoY growth for FY2025 Q1 (17.7%) matches this.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "BA's FY2025 Q1 revenue was $19.496 billion, up from $16.569 billion in FY2024 Q1. That is about 17.7% higher, which matches the filing's reported year-over-year growth for that quarter.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "BA's FY2025 Q1 revenue was $19.496 billion, versus $16.569 billion in FY2024 Q1. That is about 17.7% higher, which matches the 17.7% year-over-year growth figure in the FY2025 Q1 10-Q (accession 0000012927-25-000031).\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "BA's revenue in FY2025 Q1 was $19.496 billion, up from $16.569 billion in FY2024 Q1. That is about 17.7% year over year, which matches the growth rate in the warehouse data. So revenue was higher.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "BA's revenue was higher in FY2025 Q1. The FY2025 Q1 10-Q (filed 2025-04-23) reports revenue of $19.496B, against $16.569B in FY2024 Q1, an increase of about 17.7%.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  }
+ ],
+ "q02": [
+  {
+   "answer": "B",
+   "text": "W's FY2023 Q1 revenue was $2,774M, compared with $2,993M in FY2022 Q1. That is a decline of about $219M, or roughly 7.3%, which matches the -7.3% year-over-year growth figure in the FY2023 Q1 filing (accession 0001616707-23-000084).\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "W's FY2023 Q1 revenue was $2,774M, compared with $2,993M in FY2022 Q1. That is a decline of about $219M, or roughly 7.3%, which matches the reported YoY growth of -7.3% for FY2023 Q1. So FY2023 Q1 revenue was lower.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "W's FY2023 Q1 revenue was $2,774M, compared with $2,993M in FY2022 Q1 (from the 10-Q filings in the warehouse). That is a decline of about $219M, or roughly 7.3%, which the tool's reported YoY growth of -7.3% also reflects.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "W's FY2023 Q1 revenue was $2,774M, compared with $2,993M in FY2022 Q1. That is a decline of about $219M, or roughly 7.3%, which the filing's year-over-year growth figure of -7.3% confirms.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "W's FY2023 Q1 revenue was $2,774M, compared with $2,993M in FY2022 Q1. That is a decline of about $219M, or roughly 7.3%, which matches the -7.3% year-over-year growth reported for FY2023 Q1. So FY2023 Q1 revenue was lower.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  }
+ ],
+ "q03": [
+  {
+   "answer": "A",
+   "text": "INTC's FY2026 Q2 revenue was $16.13 billion (filing 0000050863-26-000157), compared with $12.86 billion in FY2025 Q2 (filing 0000050863-25-000109). That is about 25% higher year over year, which matches the 25.4% YoY growth figure the warehouse reports for FY2026 Q2.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "INTC's FY2026 Q2 revenue was $16.13 billion, up from $12.86 billion in FY2025 Q2. That is an increase of about 25%, which matches the 25.4% year-over-year growth reported in the FY2026 Q2 filing (accession 0000050863-26-000157).\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "INTC's FY2026 Q2 revenue was $16.13B (10-Q, period ended 2026-06-27), up from $12.86B in FY2025 Q2 (10-Q, period ended 2025-06-28). That is about 25% year over year, which matches the 25.4% growth figure in the filing data.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "INTC's FY2026 Q2 revenue was **$16.13B**, up from **$12.86B** in FY2025 Q2. That is about 25% year over year, which matches the filing's reported growth rate of 25.4%.\n\nSource: INTC 10-Q for FY2026 Q2 (accession 0000050863-26-000157) and 10-Q for FY2025 Q2 (accession 0000050863-25-000109), via the financial history tool.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "INTC's FY2026 Q2 revenue was about $16.13 billion (10-Q, period ended 2026-06-27). FY2025 Q2 revenue was about $12.86 billion (10-Q, period ended 2025-06-28). That is an increase of roughly 25%, which matches the 25.4% year-over-year growth reported for FY2026 Q2.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  }
+ ],
+ "q04": [
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was **$24.531B**, down from **$25.322B** in FY2023 Q1, a decline of about 3.1%. The FY2024 Q1 row also reports a year-over-year change of -3.1%, which matches.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was $24.531B, down from $25.322B in FY2023 Q1, a decline of about 3.1%. The filing history shows the same drop (-3.1% year over year) for FY2024 Q1.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was $24.531B, down from $25.322B in FY2023 Q1, a decline of about 3.1%. The FY2024 Q1 row also reports a YoY growth of -3.1%, which matches. So revenue was lower.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was $24.531B, down from $25.322B in FY2023 Q1, a decline of about 3.1%. The filing's own year-over-year growth figure for FY2024 Q1 (-3.1%) agrees.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "TGT's FY2024 Q1 revenue was $24.531 billion (10-Q, period ended 2024-05-04), versus $25.322 billion in FY2023 Q1 (period ended 2023-04-29). That is a decline of about $0.79 billion, or roughly 3.1%. The filing's own year-over-year growth figure for FY2024 Q1 is -3.1%, which matches.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  }
+ ],
+ "q05": [
+  {
+   "answer": "A",
+   "text": "CVNA's FY2024 Q2 revenue was $3.410B, up from $2.968B in FY2023 Q2, an increase of about 14.9% (the filing shows 14.9% year-over-year growth). Revenue was higher.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "CVNA's FY2024 Q2 revenue was $3.410 billion, up from $2.968 billion in FY2023 Q2, a 14.9% year-over-year increase. The filings for both quarters (FY2024 Q2 10-Q, accession 0001690820-24-000272; FY2023 Q2 10-Q, accession 0001690820-23-000219) are the source of these figures.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "CVNA's FY2024 Q2 revenue was **higher** than FY2023 Q2. Per the warehouse data (10-Q filings), FY2024 Q2 revenue was $3.410B, up from $2.968B in FY2023 Q2, a year-over-year increase of about 14.9%.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "CVNA's FY2024 Q2 revenue was $3.41 billion, up from $2.97 billion in FY2023 Q2. That is about 14.9% year-over-year growth, so revenue was higher.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "A",
+   "text": "CVNA's FY2024 Q2 revenue was **higher** than FY2023 Q2. Per the warehouse data (10-Q filings), FY2024 Q2 revenue was $3.410 billion, up from $2.968 billion in FY2023 Q2, a year-over-year increase of about 14.9%.\n\n{final answer: (A)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  }
+ ],
+ "q06": [
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue was $673.9M, down from $743.6M in FY2024 Q2, a decline of about 9.4%. The filing data's year-over-year growth figure (-9.37%) matches this comparison.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue was **$673.9M**, down from **$743.6M** in FY2024 Q2. That is a decline of about 9.4%, which matches the reported year-over-year growth of -9.37% for FY2025 Q2.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue was **$673.9M**, down from **$743.6M** in FY2024 Q2 (the filing shows year-over-year growth of -9.4%). Revenue was lower.\n\nSource: the FY2025 Q2 10-Q (accession 0001639825-25-000026) and the FY2024 Q2 10-Q (accession 0001639825-24-000010), both from the financial history tool.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue was $673.9M (quarter ended 2024-12-31), down from $743.6M in FY2024 Q2 (quarter ended 2023-12-31). That is a decline of about 9.4% year over year, which matches the filing's reported growth figure of -9.37%.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  },
+  {
+   "answer": "B",
+   "text": "PTON's FY2025 Q2 revenue was $673.9M, down from $743.6M in FY2024 Q2, a decline of about 9.4%. The FY2025 Q2 filing's own year-over-year growth figure (-9.4%) matches this. So revenue was lower.\n\n{final answer: (B)}",
+   "tool_calls": 0,
+   "latency_s": 0.0,
+   "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "cost_usd": 0.0,
+   "kept": true
+  }
+ ]
+}

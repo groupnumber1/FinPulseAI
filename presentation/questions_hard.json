@@ -1,0 +1,1577 @@
+{
+  "generated_at": "2026-11-05T16:03:33+00:00",
+  "seed": 7,
+  "count": 60,
+  "questions": [
+    {
+      "template": "sum_net_income",
+      "question": "What was PTON's total net income over the four quarters FY2024 Q4 through FY2025 Q3 combined?",
+      "options": [
+        "-$203M to -$153M",
+        "-$153M to -$103M",
+        "-$103M to -$53M",
+        "-$53M to -$3M"
+      ],
+      "answer": "A",
+      "evidence": {
+        "FY2024 Q4": -30500000.0,
+        "FY2025 Q1": -900000.0,
+        "FY2025 Q2": -92000000.0,
+        "FY2025 Q3": -47700000.0,
+        "total": -171100000.0
+      },
+      "ticker": "PTON",
+      "id": "q01"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was CCL's total net income over the four quarters FY2023 Q3 through FY2024 Q2 combined?",
+      "options": [
+        "$604M to $785M",
+        "$785M to $966M",
+        "$966M to $1.15B",
+        "$1.15B to $1.33B"
+      ],
+      "answer": "B",
+      "evidence": {
+        "FY2023 Q3": 1074000000.0,
+        "FY2023 Q4": -48000000.0,
+        "FY2024 Q1": -214000000.0,
+        "FY2024 Q2": 92000000.0,
+        "total": 904000000.0
+      },
+      "ticker": "CCL",
+      "id": "q02"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was V's total net income over the four quarters FY2022 Q1 through FY2022 Q4 combined?",
+      "options": [
+        "$7.11B to $10.10B",
+        "$10.10B to $13.09B",
+        "$13.09B to $16.08B",
+        "$16.08B to $19.07B"
+      ],
+      "answer": "C",
+      "evidence": {
+        "FY2022 Q1": 3959000000.0,
+        "FY2022 Q2": 3647000000.0,
+        "FY2022 Q3": 3411000000.0,
+        "FY2022 Q4": 3940000000.0,
+        "total": 14957000000.0
+      },
+      "ticker": "V",
+      "id": "q03"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was DIS's total net income over the four quarters FY2024 Q2 through FY2025 Q1 combined?",
+      "options": [
+        "$1.78B to $2.90B",
+        "$2.90B to $4.03B",
+        "$4.03B to $5.15B",
+        "$5.15B to $6.27B"
+      ],
+      "answer": "D",
+      "evidence": {
+        "FY2024 Q2": -20000000.0,
+        "FY2024 Q3": 2621000000.0,
+        "FY2024 Q4": 460000000.0,
+        "FY2025 Q1": 2554000000.0,
+        "total": 5615000000.0
+      },
+      "ticker": "DIS",
+      "id": "q04"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was CVNA's total net income over the four quarters FY2024 Q1 through FY2024 Q4 combined?",
+      "options": [
+        "$187M to $237M",
+        "$237M to $287M",
+        "$287M to $337M",
+        "$337M to $387M"
+      ],
+      "answer": "A",
+      "evidence": {
+        "FY2024 Q1": 28000000.0,
+        "FY2024 Q2": 18000000.0,
+        "FY2024 Q3": 85000000.0,
+        "FY2024 Q4": 79000000.0,
+        "total": 210000000.0
+      },
+      "ticker": "CVNA",
+      "id": "q05"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was W's total net income over the four quarters FY2023 Q1 through FY2023 Q4 combined?",
+      "options": [
+        "-$939M to -$791M",
+        "-$791M to -$644M",
+        "-$644M to -$496M",
+        "-$496M to -$349M"
+      ],
+      "answer": "B",
+      "evidence": {
+        "FY2023 Q1": -355000000.0,
+        "FY2023 Q2": -46000000.0,
+        "FY2023 Q3": -163000000.0,
+        "FY2023 Q4": -174000000.0,
+        "total": -738000000.0
+      },
+      "ticker": "W",
+      "id": "q06"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was MSFT's total net income over the four quarters FY2024 Q4 through FY2025 Q3 combined?",
+      "options": [
+        "$47.05B to $66.38B",
+        "$66.38B to $85.71B",
+        "$85.71B to $105.03B",
+        "$105.03B to $124.36B"
+      ],
+      "answer": "C",
+      "evidence": {
+        "FY2024 Q4": 22036000000.0,
+        "FY2025 Q1": 24667000000.0,
+        "FY2025 Q2": 24108000000.0,
+        "FY2025 Q3": 25824000000.0,
+        "total": 96635000000.0
+      },
+      "ticker": "MSFT",
+      "id": "q07"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was COST's total net income over the four quarters FY2022 Q4 through FY2023 Q3 combined?",
+      "options": [
+        "$1.66B to $2.86B",
+        "$2.86B to $4.06B",
+        "$4.06B to $5.26B",
+        "$5.26B to $6.46B"
+      ],
+      "answer": "D",
+      "evidence": {
+        "FY2022 Q4": 1868000000.0,
+        "FY2023 Q1": 1364000000.0,
+        "FY2023 Q2": 1466000000.0,
+        "FY2023 Q3": 1302000000.0,
+        "total": 6000000000.0
+      },
+      "ticker": "COST",
+      "id": "q08"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was TGT's total net income over the four quarters FY2024 Q2 through FY2025 Q1 combined?",
+      "options": [
+        "$4.01B to $4.85B",
+        "$4.85B to $5.68B",
+        "$5.68B to $6.52B",
+        "$6.52B to $7.36B"
+      ],
+      "answer": "A",
+      "evidence": {
+        "FY2024 Q2": 1192000000.0,
+        "FY2024 Q3": 854000000.0,
+        "FY2024 Q4": 1103000000.0,
+        "FY2025 Q1": 1036000000.0,
+        "total": 4185000000.0
+      },
+      "ticker": "TGT",
+      "id": "q09"
+    },
+    {
+      "template": "sum_net_income",
+      "question": "What was AAPL's total net income over the four quarters FY2023 Q4 through FY2024 Q3 combined?",
+      "options": [
+        "$76.38B to $96.77B",
+        "$96.77B to $117.16B",
+        "$117.16B to $137.55B",
+        "$137.55B to $157.94B"
+      ],
+      "answer": "B",
+      "evidence": {
+        "FY2023 Q4": 22956000000.0,
+        "FY2024 Q1": 33916000000.0,
+        "FY2024 Q2": 23636000000.0,
+        "FY2024 Q3": 21448000000.0,
+        "total": 101956000000.0
+      },
+      "ticker": "AAPL",
+      "id": "q10"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2022 Q1 through FY2023 Q2, between which two consecutive quarters did PTON's revenue increase by the most dollars?",
+      "options": [
+        "FY2022 Q1 to FY2022 Q2",
+        "FY2022 Q2 to FY2022 Q3",
+        "FY2022 Q3 to FY2022 Q4",
+        "FY2022 Q4 to FY2023 Q1",
+        "FY2023 Q1 to FY2023 Q2"
+      ],
+      "answer": "A",
+      "evidence": {
+        "FY2022 Q1": 805200000.0,
+        "FY2022 Q2": 1133900000.0,
+        "FY2022 Q3": 964300000.0,
+        "FY2022 Q4": 678700000.0,
+        "FY2023 Q1": 616500000.0,
+        "FY2023 Q2": 792700000.0
+      },
+      "ticker": "PTON",
+      "id": "q11"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2022 Q1 through FY2023 Q2, between which two consecutive quarters did CCL's revenue increase by the most dollars?",
+      "options": [
+        "FY2022 Q1 to FY2022 Q2",
+        "FY2022 Q2 to FY2022 Q3",
+        "FY2022 Q3 to FY2022 Q4",
+        "FY2022 Q4 to FY2023 Q1",
+        "FY2023 Q1 to FY2023 Q2"
+      ],
+      "answer": "B",
+      "evidence": {
+        "FY2022 Q1": 1623000000.0,
+        "FY2022 Q2": 2401000000.0,
+        "FY2022 Q3": 4305000000.0,
+        "FY2022 Q4": 3839000000.0,
+        "FY2023 Q1": 4432000000.0,
+        "FY2023 Q2": 4911000000.0
+      },
+      "ticker": "CCL",
+      "id": "q12"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2021 Q3 through FY2022 Q4, between which two consecutive quarters did W's revenue increase by the most dollars?",
+      "options": [
+        "FY2021 Q3 to FY2021 Q4",
+        "FY2021 Q4 to FY2022 Q1",
+        "FY2022 Q1 to FY2022 Q2",
+        "FY2022 Q2 to FY2022 Q3",
+        "FY2022 Q3 to FY2022 Q4"
+      ],
+      "answer": "C",
+      "evidence": {
+        "FY2021 Q3": 3121000000.0,
+        "FY2021 Q4": 3252000000.0,
+        "FY2022 Q1": 2993000000.0,
+        "FY2022 Q2": 3284000000.0,
+        "FY2022 Q3": 2840000000.0,
+        "FY2022 Q4": 3101000000.0
+      },
+      "ticker": "W",
+      "id": "q13"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2024 Q4 through FY2026 Q1, between which two consecutive quarters did MSFT's revenue increase by the most dollars?",
+      "options": [
+        "FY2024 Q4 to FY2025 Q1",
+        "FY2025 Q1 to FY2025 Q2",
+        "FY2025 Q2 to FY2025 Q3",
+        "FY2025 Q3 to FY2025 Q4",
+        "FY2025 Q4 to FY2026 Q1"
+      ],
+      "answer": "D",
+      "evidence": {
+        "FY2024 Q4": 64727000000.0,
+        "FY2025 Q1": 65585000000.0,
+        "FY2025 Q2": 69632000000.0,
+        "FY2025 Q3": 70066000000.0,
+        "FY2025 Q4": 76441000000.0,
+        "FY2026 Q1": 77673000000.0
+      },
+      "ticker": "MSFT",
+      "id": "q14"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2022 Q4 through FY2024 Q1, between which two consecutive quarters did CVNA's revenue increase by the most dollars?",
+      "options": [
+        "FY2022 Q4 to FY2023 Q1",
+        "FY2023 Q1 to FY2023 Q2",
+        "FY2023 Q2 to FY2023 Q3",
+        "FY2023 Q3 to FY2023 Q4",
+        "FY2023 Q4 to FY2024 Q1"
+      ],
+      "answer": "E",
+      "evidence": {
+        "FY2022 Q4": 2837000000.0,
+        "FY2023 Q1": 2606000000.0,
+        "FY2023 Q2": 2968000000.0,
+        "FY2023 Q3": 2773000000.0,
+        "FY2023 Q4": 2424000000.0,
+        "FY2024 Q1": 3061000000.0
+      },
+      "ticker": "CVNA",
+      "id": "q15"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2024 Q3 through FY2025 Q4, between which two consecutive quarters did TGT's revenue increase by the most dollars?",
+      "options": [
+        "FY2024 Q3 to FY2024 Q4",
+        "FY2024 Q4 to FY2025 Q1",
+        "FY2025 Q1 to FY2025 Q2",
+        "FY2025 Q2 to FY2025 Q3",
+        "FY2025 Q3 to FY2025 Q4"
+      ],
+      "answer": "A",
+      "evidence": {
+        "FY2024 Q3": 25668000000.0,
+        "FY2024 Q4": 30915000000.0,
+        "FY2025 Q1": 23846000000.0,
+        "FY2025 Q2": 25211000000.0,
+        "FY2025 Q3": 25270000000.0,
+        "FY2025 Q4": 30453000000.0
+      },
+      "ticker": "TGT",
+      "id": "q16"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2022 Q3 through FY2023 Q4, between which two consecutive quarters did AAPL's revenue increase by the most dollars?",
+      "options": [
+        "FY2022 Q3 to FY2022 Q4",
+        "FY2022 Q4 to FY2023 Q1",
+        "FY2023 Q1 to FY2023 Q2",
+        "FY2023 Q2 to FY2023 Q3",
+        "FY2023 Q3 to FY2023 Q4"
+      ],
+      "answer": "B",
+      "evidence": {
+        "FY2022 Q3": 82959000000.0,
+        "FY2022 Q4": 90146000000.0,
+        "FY2023 Q1": 117154000000.0,
+        "FY2023 Q2": 94836000000.0,
+        "FY2023 Q3": 81797000000.0,
+        "FY2023 Q4": 89498000000.0
+      },
+      "ticker": "AAPL",
+      "id": "q17"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2024 Q2 through FY2025 Q3, between which two consecutive quarters did BA's revenue increase by the most dollars?",
+      "options": [
+        "FY2024 Q2 to FY2024 Q3",
+        "FY2024 Q3 to FY2024 Q4",
+        "FY2024 Q4 to FY2025 Q1",
+        "FY2025 Q1 to FY2025 Q2",
+        "FY2025 Q2 to FY2025 Q3"
+      ],
+      "answer": "C",
+      "evidence": {
+        "FY2024 Q2": 16866000000.0,
+        "FY2024 Q3": 17840000000.0,
+        "FY2024 Q4": 15242000000.0,
+        "FY2025 Q1": 19496000000.0,
+        "FY2025 Q2": 22749000000.0,
+        "FY2025 Q3": 23270000000.0
+      },
+      "ticker": "BA",
+      "id": "q18"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2021 Q4 through FY2023 Q1, between which two consecutive quarters did V's revenue increase by the most dollars?",
+      "options": [
+        "FY2021 Q4 to FY2022 Q1",
+        "FY2022 Q1 to FY2022 Q2",
+        "FY2022 Q2 to FY2022 Q3",
+        "FY2022 Q3 to FY2022 Q4",
+        "FY2022 Q4 to FY2023 Q1"
+      ],
+      "answer": "D",
+      "evidence": {
+        "FY2021 Q4": 6559000000.0,
+        "FY2022 Q1": 7059000000.0,
+        "FY2022 Q2": 7189000000.0,
+        "FY2022 Q3": 7275000000.0,
+        "FY2022 Q4": 7787000000.0,
+        "FY2023 Q1": 7936000000.0
+      },
+      "ticker": "V",
+      "id": "q19"
+    },
+    {
+      "template": "biggest_jump",
+      "question": "Across FY2025 Q3 through FY2026 Q4, between which two consecutive quarters did COST's revenue increase by the most dollars?",
+      "options": [
+        "FY2025 Q3 to FY2025 Q4",
+        "FY2025 Q4 to FY2026 Q1",
+        "FY2026 Q1 to FY2026 Q2",
+        "FY2026 Q2 to FY2026 Q3",
+        "FY2026 Q3 to FY2026 Q4"
+      ],
+      "answer": "E",
+      "evidence": {
+        "FY2025 Q3": 63205000000.0,
+        "FY2025 Q4": 86156000000.0,
+        "FY2026 Q1": 67307000000.0,
+        "FY2026 Q2": 69597000000.0,
+        "FY2026 Q3": 70527000000.0,
+        "FY2026 Q4": 95723000000.0
+      },
+      "ticker": "COST",
+      "id": "q20"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was MSFT's average operating margin (the simple average of the four quarterly margins) higher over FY2025 Q2 through FY2026 Q1 than over FY2024 Q2 through FY2025 Q1?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "A",
+      "evidence": {
+        "earlier": {
+          "FY2024 Q2": 0.4358594002,
+          "FY2024 Q3": 0.4458760387,
+          "FY2024 Q4": 0.4314273796,
+          "FY2025 Q1": 0.4658382252
+        },
+        "later": {
+          "FY2025 Q2": 0.4545754825,
+          "FY2025 Q3": 0.4567122427,
+          "FY2025 Q4": 0.4490129642,
+          "FY2026 Q1": 0.488728387
+        },
+        "earlier_avg": 0.44475026092500003,
+        "later_avg": 0.4622572691
+      },
+      "ticker": "MSFT",
+      "id": "q21"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was INTC's average operating margin (the simple average of the four quarterly margins) higher over FY2022 Q4 through FY2023 Q3 than over FY2021 Q4 through FY2022 Q3?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "B",
+      "evidence": {
+        "earlier": {
+          "FY2021 Q4": 0.2430339049,
+          "FY2022 Q1": 0.2365280881,
+          "FY2022 Q2": -0.0456889237,
+          "FY2022 Q3": -0.011409571
+        },
+        "later": {
+          "FY2022 Q4": -0.080615297,
+          "FY2023 Q1": -0.1253094324,
+          "FY2023 Q2": -0.0784616573,
+          "FY2023 Q3": -0.0005650516
+        },
+        "earlier_avg": 0.10561587457499999,
+        "later_avg": -0.071237859575
+      },
+      "ticker": "INTC",
+      "id": "q22"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was TGT's average operating margin (the simple average of the four quarterly margins) higher over FY2025 Q3 through FY2026 Q2 than over FY2024 Q3 through FY2025 Q2?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "A",
+      "evidence": {
+        "earlier": {
+          "FY2024 Q3": 0.0455041297,
+          "FY2024 Q4": 0.0474526929,
+          "FY2025 Q1": 0.0617294305,
+          "FY2025 Q2": 0.052239102
+        },
+        "later": {
+          "FY2025 Q3": 0.0375148397,
+          "FY2025 Q4": 0.0453157324,
+          "FY2026 Q1": 0.0446095193,
+          "FY2026 Q2": 0.0964618109
+        },
+        "earlier_avg": 0.051731338775,
+        "later_avg": 0.055975475575
+      },
+      "ticker": "TGT",
+      "id": "q23"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was BA's average operating margin (the simple average of the four quarterly margins) higher over FY2023 Q4 through FY2024 Q3 than over FY2022 Q4 through FY2023 Q3?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "B",
+      "evidence": {
+        "earlier": {
+          "FY2022 Q4": -0.0172672673,
+          "FY2023 Q1": -0.0083142682,
+          "FY2023 Q2": -0.0050124044,
+          "FY2023 Q3": -0.0446310208
+        },
+        "later": {
+          "FY2023 Q4": 0.0128531202,
+          "FY2024 Q1": -0.0051904158,
+          "FY2024 Q2": -0.0646270604,
+          "FY2024 Q3": -0.322926009
+        },
+        "earlier_avg": -0.018806240175,
+        "later_avg": -0.09497259125
+      },
+      "ticker": "BA",
+      "id": "q24"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was CVNA's average operating margin (the simple average of the four quarterly margins) higher over FY2024 Q2 through FY2025 Q1 than over FY2023 Q2 through FY2024 Q1?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "A",
+      "evidence": {
+        "earlier": {
+          "FY2023 Q2": 0.0141509434,
+          "FY2023 Q3": 0.0173097728,
+          "FY2023 Q4": -0.0156765677,
+          "FY2024 Q1": 0.0437765436
+        },
+        "later": {
+          "FY2024 Q2": 0.0759530792,
+          "FY2024 Q3": 0.0922024624,
+          "FY2024 Q4": 0.0733013814,
+          "FY2025 Q1": 0.093100189
+        },
+        "earlier_avg": 0.014890173025,
+        "later_avg": 0.083639278
+      },
+      "ticker": "CVNA",
+      "id": "q25"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was V's average operating margin (the simple average of the four quarterly margins) higher over FY2024 Q4 through FY2025 Q3 than over FY2023 Q4 through FY2024 Q3?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "B",
+      "evidence": {
+        "earlier": {
+          "FY2023 Q4": 0.6446741782,
+          "FY2024 Q1": 0.6895992587,
+          "FY2024 Q2": 0.6101424501,
+          "FY2024 Q3": 0.6671910112
+        },
+        "later": {
+          "FY2024 Q4": 0.6601850889,
+          "FY2025 Q1": 0.6555205047,
+          "FY2025 Q2": 0.5664998958,
+          "FY2025 Q3": 0.6072552104
+        },
+        "earlier_avg": 0.65290172455,
+        "later_avg": 0.62236517495
+      },
+      "ticker": "V",
+      "id": "q26"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was AAPL's average operating margin (the simple average of the four quarterly margins) higher over FY2025 Q2 through FY2026 Q1 than over FY2024 Q2 through FY2025 Q1?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "A",
+      "evidence": {
+        "earlier": {
+          "FY2024 Q2": 0.3074278536,
+          "FY2024 Q3": 0.2955570841,
+          "FY2024 Q4": 0.3117138944,
+          "FY2025 Q1": 0.3445856798
+        },
+        "later": {
+          "FY2025 Q2": 0.3102905861,
+          "FY2025 Q3": 0.2999064188,
+          "FY2025 Q4": 0.3164659497,
+          "FY2026 Q1": 0.3537382788
+        },
+        "earlier_avg": 0.314821127975,
+        "later_avg": 0.32010030835000003
+      },
+      "ticker": "AAPL",
+      "id": "q27"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was DIS's average operating margin (the simple average of the four quarterly margins) higher over FY2025 Q4 through FY2026 Q3 than over FY2024 Q4 through FY2025 Q3?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "B",
+      "evidence": {
+        "earlier": {
+          "FY2024 Q4": 0.1619119341,
+          "FY2025 Q1": 0.2049412718,
+          "FY2025 Q2": 0.1877989924,
+          "FY2025 Q3": 0.1934460888
+        },
+        "later": {
+          "FY2025 Q4": 0.1549145299,
+          "FY2026 Q1": 0.1770524614,
+          "FY2026 Q2": 0.1828909727,
+          "FY2026 Q3": 0.2200174271
+        },
+        "earlier_avg": 0.18702457177499998,
+        "later_avg": 0.183718847775
+      },
+      "ticker": "DIS",
+      "id": "q28"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was COST's average operating margin (the simple average of the four quarterly margins) higher over FY2024 Q3 through FY2025 Q2 than over FY2023 Q3 through FY2024 Q2?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "A",
+      "evidence": {
+        "earlier": {
+          "FY2023 Q3": 0.0312966001,
+          "FY2023 Q4": 0.0352297344,
+          "FY2024 Q1": 0.0343258534,
+          "FY2024 Q2": 0.0352828445
+        },
+        "later": {
+          "FY2024 Q3": 0.0375459284,
+          "FY2024 Q4": 0.0381695672,
+          "FY2025 Q1": 0.0353333012,
+          "FY2025 Q2": 0.0363448049
+        },
+        "earlier_avg": 0.0340337581,
+        "later_avg": 0.036848400425
+      },
+      "ticker": "COST",
+      "id": "q29"
+    },
+    {
+      "template": "average_margin",
+      "question": "Was W's average operating margin (the simple average of the four quarterly margins) higher over FY2022 Q3 through FY2023 Q2 than over FY2021 Q3 through FY2022 Q2?",
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "answer": "B",
+      "evidence": {
+        "earlier": {
+          "FY2021 Q3": -0.0224287087,
+          "FY2021 Q4": -0.0602706027,
+          "FY2022 Q1": -0.1035750084,
+          "FY2022 Q2": -0.1132764921
+        },
+        "later": {
+          "FY2022 Q3": -0.1309859155,
+          "FY2022 Q4": -0.1064172847,
+          "FY2023 Q1": -0.1250901226,
+          "FY2023 Q2": -0.0447808262
+        },
+        "earlier_avg": -0.074887702975,
+        "later_avg": -0.10181853725
+      },
+      "ticker": "W",
+      "id": "q30"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2022 Q1 through FY2023 Q4, in how many quarters was CCL's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "A",
+      "evidence": {
+        "FY2022 Q1": -1.1651263093,
+        "FY2022 Q2": -0.7638483965,
+        "FY2022 Q3": -0.1788617886,
+        "FY2022 Q4": -0.4162542329,
+        "FY2023 Q1": -0.1563628159,
+        "FY2023 Q2": -0.0828751782,
+        "FY2023 Q3": 0.1566968194,
+        "FY2023 Q4": -0.0088954781,
+        "count": 1
+      },
+      "ticker": "CCL",
+      "id": "q31"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2023 Q1 through FY2024 Q4, in how many quarters was INTC's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "B",
+      "evidence": {
+        "FY2023 Q1": -0.2354246692,
+        "FY2023 Q2": 0.1143717662,
+        "FY2023 Q3": 0.0209775392,
+        "FY2023 Q4": 0.1732441906,
+        "FY2024 Q1": -0.029943414,
+        "FY2024 Q2": -0.1254578041,
+        "FY2024 Q3": -1.25255947,
+        "FY2024 Q4": -0.0088359046,
+        "count": 2
+      },
+      "ticker": "INTC",
+      "id": "q32"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2023 Q4 through FY2025 Q3, in how many quarters was DIS's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "C",
+      "evidence": {
+        "FY2023 Q4": 0.0124287934,
+        "FY2024 Q1": 0.0811499427,
+        "FY2024 Q2": -0.000905674,
+        "FY2024 Q3": 0.1131936947,
+        "FY2024 Q4": 0.0203774254,
+        "FY2025 Q1": 0.1034426893,
+        "FY2025 Q2": 0.1386478134,
+        "FY2025 Q3": 0.2224947146,
+        "count": 4
+      },
+      "ticker": "DIS",
+      "id": "q33"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2024 Q1 through FY2025 Q4, in how many quarters was V's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "D",
+      "evidence": {
+        "FY2024 Q1": 0.5663655316,
+        "FY2024 Q2": 0.5313960114,
+        "FY2024 Q3": 0.5474157303,
+        "FY2024 Q4": 0.5529790995,
+        "FY2025 Q1": 0.5382754995,
+        "FY2025 Q2": 0.4770690015,
+        "FY2025 Q3": 0.5182854896,
+        "FY2025 Q4": 0.4746363297,
+        "count": 8
+      },
+      "ticker": "V",
+      "id": "q34"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2024 Q1 through FY2025 Q4, in how many quarters was PTON's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "A",
+      "evidence": {
+        "FY2024 Q1": -0.2675062972,
+        "FY2024 Q2": -0.2621032813,
+        "FY2024 Q3": -0.2331057545,
+        "FY2024 Q4": -0.047389683,
+        "FY2025 Q1": -0.0015358362,
+        "FY2025 Q2": -0.1365187713,
+        "FY2025 Q3": -0.0764423077,
+        "FY2025 Q4": 0.0355907069,
+        "count": 0
+      },
+      "ticker": "PTON",
+      "id": "q35"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2024 Q3 through FY2026 Q2, in how many quarters was CCL's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "B",
+      "evidence": {
+        "FY2024 Q3": 0.2197315096,
+        "FY2024 Q4": 0.0510272819,
+        "FY2025 Q1": -0.0134251291,
+        "FY2025 Q2": 0.0892857143,
+        "FY2025 Q3": 0.2271556482,
+        "FY2025 Q4": 0.0666666667,
+        "FY2026 Q1": 0.0418491484,
+        "FY2026 Q2": 0.0805943269,
+        "count": 2
+      },
+      "ticker": "CCL",
+      "id": "q36"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2024 Q3 through FY2026 Q2, in how many quarters was DIS's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "C",
+      "evidence": {
+        "FY2024 Q3": 0.1131936947,
+        "FY2024 Q4": 0.0203774254,
+        "FY2025 Q1": 0.1034426893,
+        "FY2025 Q2": 0.1386478134,
+        "FY2025 Q3": 0.2224947146,
+        "FY2025 Q4": 0.0584490741,
+        "FY2026 Q1": 0.0924521766,
+        "FY2026 Q2": 0.0892800381,
+        "count": 4
+      },
+      "ticker": "DIS",
+      "id": "q37"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2024 Q2 through FY2026 Q1, in how many quarters was MSFT's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "D",
+      "evidence": {
+        "FY2024 Q2": 0.3526281845,
+        "FY2024 Q3": 0.3546671409,
+        "FY2024 Q4": 0.3404452547,
+        "FY2025 Q1": 0.3761073416,
+        "FY2025 Q2": 0.3462201287,
+        "FY2025 Q3": 0.3685667799,
+        "FY2025 Q4": 0.356261692,
+        "FY2026 Q1": 0.3572283805,
+        "count": 8
+      },
+      "ticker": "MSFT",
+      "id": "q38"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2022 Q2 through FY2024 Q1, in how many quarters was TGT's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "A",
+      "evidence": {
+        "FY2022 Q2": 0.0070284595,
+        "FY2022 Q3": 0.026849687,
+        "FY2022 Q4": 0.0279025323,
+        "FY2023 Q1": 0.0375167838,
+        "FY2023 Q2": 0.0337060509,
+        "FY2023 Q3": 0.0382313568,
+        "FY2023 Q4": 0.0432970958,
+        "FY2024 Q1": 0.0384003913,
+        "count": 0
+      },
+      "ticker": "TGT",
+      "id": "q39"
+    },
+    {
+      "template": "count_margin_above",
+      "question": "In the eight quarters FY2024 Q1 through FY2025 Q4, in how many quarters was CCL's net margin above 10%?",
+      "options": [
+        "0 or 1",
+        "2 or 3",
+        "4 or 5",
+        "6, 7 or 8"
+      ],
+      "answer": "B",
+      "evidence": {
+        "FY2024 Q1": -0.0395856456,
+        "FY2024 Q2": 0.0159142017,
+        "FY2024 Q3": 0.2197315096,
+        "FY2024 Q4": 0.0510272819,
+        "FY2025 Q1": -0.0134251291,
+        "FY2025 Q2": 0.0892857143,
+        "FY2025 Q3": 0.2271556482,
+        "FY2025 Q4": 0.0666666667,
+        "count": 2
+      },
+      "ticker": "CCL",
+      "id": "q40"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: COST from FY2024 Q2 to FY2026 Q2; W from FY2023 Q4 to FY2025 Q4; DIS from FY2023 Q4 to FY2025 Q4; BA from FY2023 Q2 to FY2025 Q2?",
+      "options": [
+        "COST",
+        "W",
+        "DIS",
+        "BA"
+      ],
+      "answer": "A",
+      "evidence": {
+        "COST": {
+          "from": 58442000000.0,
+          "to": 69597000000.0,
+          "growth": 0.19087300229287152
+        },
+        "W": {
+          "from": 3114000000.0,
+          "to": 3337000000.0,
+          "growth": 0.07161207450224794
+        },
+        "DIS": {
+          "from": 21241000000.0,
+          "to": 22464000000.0,
+          "growth": 0.05757732686784989
+        },
+        "BA": {
+          "from": 19751000000.0,
+          "to": 22749000000.0,
+          "growth": 0.1517897827958079
+        }
+      },
+      "ticker": "COST,W,DIS,BA",
+      "id": "q41"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: W from FY2023 Q3 to FY2025 Q3; BA from FY2024 Q1 to FY2026 Q1; TGT from FY2022 Q3 to FY2024 Q3; CCL from FY2023 Q3 to FY2025 Q3?",
+      "options": [
+        "W",
+        "BA",
+        "TGT",
+        "CCL"
+      ],
+      "answer": "B",
+      "evidence": {
+        "W": {
+          "from": 2944000000.0,
+          "to": 3117000000.0,
+          "growth": 0.05876358695652173
+        },
+        "BA": {
+          "from": 16569000000.0,
+          "to": 22217000000.0,
+          "growth": 0.3408775423984549
+        },
+        "TGT": {
+          "from": 26518000000.0,
+          "to": 25668000000.0,
+          "growth": -0.03205369937401015
+        },
+        "CCL": {
+          "from": 6854000000.0,
+          "to": 8153000000.0,
+          "growth": 0.18952436533411143
+        }
+      },
+      "ticker": "W,BA,TGT,CCL",
+      "id": "q42"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: BA from FY2023 Q3 to FY2025 Q3; V from FY2024 Q1 to FY2026 Q1; MSFT from FY2023 Q3 to FY2025 Q3; INTC from FY2022 Q4 to FY2024 Q4?",
+      "options": [
+        "BA",
+        "V",
+        "MSFT",
+        "INTC"
+      ],
+      "answer": "C",
+      "evidence": {
+        "BA": {
+          "from": 18104000000.0,
+          "to": 23270000000.0,
+          "growth": 0.2853513035793196
+        },
+        "V": {
+          "from": 8634000000.0,
+          "to": 10901000000.0,
+          "growth": 0.26256659717396347
+        },
+        "MSFT": {
+          "from": 52857000000.0,
+          "to": 70066000000.0,
+          "growth": 0.32557655561231247
+        },
+        "INTC": {
+          "from": 14042000000.0,
+          "to": 14260000000.0,
+          "growth": 0.015524854009400402
+        }
+      },
+      "ticker": "BA,V,MSFT,INTC",
+      "id": "q43"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: W from FY2023 Q2 to FY2025 Q2; TGT from FY2023 Q4 to FY2025 Q4; PTON from FY2023 Q1 to FY2025 Q1; CCL from FY2023 Q2 to FY2025 Q2?",
+      "options": [
+        "W",
+        "TGT",
+        "PTON",
+        "CCL"
+      ],
+      "answer": "D",
+      "evidence": {
+        "W": {
+          "from": 3171000000.0,
+          "to": 3273000000.0,
+          "growth": 0.032166508987701015
+        },
+        "TGT": {
+          "from": 31919000000.0,
+          "to": 30453000000.0,
+          "growth": -0.04592875716657785
+        },
+        "PTON": {
+          "from": 616500000.0,
+          "to": 586000000.0,
+          "growth": -0.04947283049472828
+        },
+        "CCL": {
+          "from": 4911000000.0,
+          "to": 6328000000.0,
+          "growth": 0.2885359397271432
+        }
+      },
+      "ticker": "W,TGT,PTON,CCL",
+      "id": "q44"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: MSFT from FY2024 Q1 to FY2026 Q1; DIS from FY2024 Q1 to FY2026 Q1; V from FY2023 Q2 to FY2025 Q2; W from FY2024 Q1 to FY2026 Q1?",
+      "options": [
+        "MSFT",
+        "DIS",
+        "V",
+        "W"
+      ],
+      "answer": "A",
+      "evidence": {
+        "MSFT": {
+          "from": 56517000000.0,
+          "to": 77673000000.0,
+          "growth": 0.3743298476564574
+        },
+        "DIS": {
+          "from": 23549000000.0,
+          "to": 25981000000.0,
+          "growth": 0.10327402437470812
+        },
+        "V": {
+          "from": 7985000000.0,
+          "to": 9594000000.0,
+          "growth": 0.20150281778334378
+        },
+        "W": {
+          "from": 2729000000.0,
+          "to": 2931000000.0,
+          "growth": 0.07401978746793691
+        }
+      },
+      "ticker": "MSFT,DIS,V,W",
+      "id": "q45"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: TGT from FY2023 Q1 to FY2025 Q1; BA from FY2023 Q1 to FY2025 Q1; PTON from FY2023 Q2 to FY2025 Q2; INTC from FY2024 Q1 to FY2026 Q1?",
+      "options": [
+        "TGT",
+        "BA",
+        "PTON",
+        "INTC"
+      ],
+      "answer": "B",
+      "evidence": {
+        "TGT": {
+          "from": 25322000000.0,
+          "to": 23846000000.0,
+          "growth": -0.058289234657609934
+        },
+        "BA": {
+          "from": 17921000000.0,
+          "to": 19496000000.0,
+          "growth": 0.08788572066290934
+        },
+        "PTON": {
+          "from": 792700000.0,
+          "to": 673900000.0,
+          "growth": -0.14986754131449476
+        },
+        "INTC": {
+          "from": 12724000000.0,
+          "to": 13577000000.0,
+          "growth": 0.06703866708582207
+        }
+      },
+      "ticker": "TGT,BA,PTON,INTC",
+      "id": "q46"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: TGT from FY2022 Q4 to FY2024 Q4; AAPL from FY2023 Q1 to FY2025 Q1; V from FY2024 Q1 to FY2026 Q1; W from FY2023 Q2 to FY2025 Q2?",
+      "options": [
+        "TGT",
+        "AAPL",
+        "V",
+        "W"
+      ],
+      "answer": "C",
+      "evidence": {
+        "TGT": {
+          "from": 31395000000.0,
+          "to": 30915000000.0,
+          "growth": -0.015289058767319674
+        },
+        "AAPL": {
+          "from": 117154000000.0,
+          "to": 124300000000.0,
+          "growth": 0.06099663690526991
+        },
+        "V": {
+          "from": 8634000000.0,
+          "to": 10901000000.0,
+          "growth": 0.26256659717396347
+        },
+        "W": {
+          "from": 3171000000.0,
+          "to": 3273000000.0,
+          "growth": 0.032166508987701015
+        }
+      },
+      "ticker": "TGT,AAPL,V,W",
+      "id": "q47"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: AAPL from FY2023 Q4 to FY2025 Q4; W from FY2022 Q4 to FY2024 Q4; COST from FY2023 Q4 to FY2025 Q4; INTC from FY2024 Q2 to FY2026 Q2?",
+      "options": [
+        "AAPL",
+        "W",
+        "COST",
+        "INTC"
+      ],
+      "answer": "D",
+      "evidence": {
+        "AAPL": {
+          "from": 89498000000.0,
+          "to": 102466000000.0,
+          "growth": 0.14489709267246198
+        },
+        "W": {
+          "from": 3101000000.0,
+          "to": 3121000000.0,
+          "growth": 0.006449532408900449
+        },
+        "COST": {
+          "from": 78939000000.0,
+          "to": 86156000000.0,
+          "growth": 0.09142502438591826
+        },
+        "INTC": {
+          "from": 12833000000.0,
+          "to": 16128000000.0,
+          "growth": 0.25675991584197
+        }
+      },
+      "ticker": "AAPL,W,COST,INTC",
+      "id": "q48"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: BA from FY2024 Q3 to FY2026 Q3; PTON from FY2023 Q2 to FY2025 Q2; CCL from FY2024 Q1 to FY2026 Q1; INTC from FY2023 Q2 to FY2025 Q2?",
+      "options": [
+        "BA",
+        "PTON",
+        "CCL",
+        "INTC"
+      ],
+      "answer": "A",
+      "evidence": {
+        "BA": {
+          "from": 17840000000.0,
+          "to": 24188000000.0,
+          "growth": 0.35582959641255596
+        },
+        "PTON": {
+          "from": 792700000.0,
+          "to": 673900000.0,
+          "growth": -0.14986754131449476
+        },
+        "CCL": {
+          "from": 5406000000.0,
+          "to": 6165000000.0,
+          "growth": 0.1403995560488347
+        },
+        "INTC": {
+          "from": 12949000000.0,
+          "to": 12859000000.0,
+          "growth": -0.006950343655880764
+        }
+      },
+      "ticker": "BA,PTON,CCL,INTC",
+      "id": "q49"
+    },
+    {
+      "template": "two_year_growth",
+      "question": "Which company's quarterly revenue grew by the highest percentage over these two-year spans: BA from FY2024 Q1 to FY2026 Q1; MSFT from FY2024 Q4 to FY2026 Q4; TGT from FY2024 Q2 to FY2026 Q2; DIS from FY2023 Q3 to FY2025 Q3?",
+      "options": [
+        "BA",
+        "MSFT",
+        "TGT",
+        "DIS"
+      ],
+      "answer": "B",
+      "evidence": {
+        "BA": {
+          "from": 16569000000.0,
+          "to": 22217000000.0,
+          "growth": 0.3408775423984549
+        },
+        "MSFT": {
+          "from": 64727000000.0,
+          "to": 90007000000.0,
+          "growth": 0.39056344338529514
+        },
+        "TGT": {
+          "from": 25452000000.0,
+          "to": 26539000000.0,
+          "growth": 0.04270784221279267
+        },
+        "DIS": {
+          "from": 22330000000.0,
+          "to": 23650000000.0,
+          "growth": 0.059113300492610765
+        }
+      },
+      "ticker": "BA,MSFT,TGT,DIS",
+      "id": "q50"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in September 2024. Which had the highest net margin in that quarter: DIS, BA, PTON?",
+      "options": [
+        "DIS",
+        "BA",
+        "PTON"
+      ],
+      "answer": "A",
+      "evidence": {
+        "DIS": {
+          "fiscal_label": "FY2024 Q4",
+          "period_end_date": "2024-09-28",
+          "net_margin": 0.0203774254
+        },
+        "BA": {
+          "fiscal_label": "FY2024 Q3",
+          "period_end_date": "2024-09-30",
+          "net_margin": -0.3458520179
+        },
+        "PTON": {
+          "fiscal_label": "FY2025 Q1",
+          "period_end_date": "2024-09-30",
+          "net_margin": -0.0015358362
+        }
+      },
+      "ticker": "DIS,BA,PTON",
+      "id": "q51"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in December 2024. Which had the highest net margin in that quarter: DIS, AAPL, BA?",
+      "options": [
+        "DIS",
+        "AAPL",
+        "BA"
+      ],
+      "answer": "B",
+      "evidence": {
+        "DIS": {
+          "fiscal_label": "FY2025 Q1",
+          "period_end_date": "2024-12-28",
+          "net_margin": 0.1034426893
+        },
+        "AAPL": {
+          "fiscal_label": "FY2025 Q1",
+          "period_end_date": "2024-12-28",
+          "net_margin": 0.2922767498
+        },
+        "BA": {
+          "fiscal_label": "FY2024 Q4",
+          "period_end_date": "2024-12-31",
+          "net_margin": -0.2535756462
+        }
+      },
+      "ticker": "DIS,AAPL,BA",
+      "id": "q52"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in December 2022. Which had the highest net margin in that quarter: BA, AAPL, V?",
+      "options": [
+        "BA",
+        "AAPL",
+        "V"
+      ],
+      "answer": "C",
+      "evidence": {
+        "BA": {
+          "fiscal_label": "FY2022 Q4",
+          "period_end_date": "2022-12-31",
+          "net_margin": -0.0317317317
+        },
+        "AAPL": {
+          "fiscal_label": "FY2023 Q1",
+          "period_end_date": "2022-12-31",
+          "net_margin": 0.2560561312
+        },
+        "V": {
+          "fiscal_label": "FY2023 Q1",
+          "period_end_date": "2022-12-31",
+          "net_margin": 0.5265877016
+        }
+      },
+      "ticker": "BA,AAPL,V",
+      "id": "q53"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in March 2025. Which had the highest net margin in that quarter: V, INTC, DIS?",
+      "options": [
+        "V",
+        "INTC",
+        "DIS"
+      ],
+      "answer": "A",
+      "evidence": {
+        "V": {
+          "fiscal_label": "FY2025 Q2",
+          "period_end_date": "2025-03-31",
+          "net_margin": 0.4770690015
+        },
+        "INTC": {
+          "fiscal_label": "FY2025 Q1",
+          "period_end_date": "2025-03-29",
+          "net_margin": -0.0648140838
+        },
+        "DIS": {
+          "fiscal_label": "FY2025 Q2",
+          "period_end_date": "2025-03-29",
+          "net_margin": 0.1386478134
+        }
+      },
+      "ticker": "V,INTC,DIS",
+      "id": "q54"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in December 2021. Which had the highest net margin in that quarter: PTON, MSFT, AAPL?",
+      "options": [
+        "PTON",
+        "MSFT",
+        "AAPL"
+      ],
+      "answer": "B",
+      "evidence": {
+        "PTON": {
+          "fiscal_label": "FY2022 Q2",
+          "period_end_date": "2021-12-31",
+          "net_margin": -0.3875121263
+        },
+        "MSFT": {
+          "fiscal_label": "FY2022 Q2",
+          "period_end_date": "2021-12-31",
+          "net_margin": 0.3627629137
+        },
+        "AAPL": {
+          "fiscal_label": "FY2022 Q1",
+          "period_end_date": "2021-12-25",
+          "net_margin": 0.2793981201
+        }
+      },
+      "ticker": "PTON,MSFT,AAPL",
+      "id": "q55"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in June 2022. Which had the highest net margin in that quarter: CVNA, BA, AAPL?",
+      "options": [
+        "CVNA",
+        "BA",
+        "AAPL"
+      ],
+      "answer": "C",
+      "evidence": {
+        "CVNA": {
+          "fiscal_label": "FY2022 Q2",
+          "period_end_date": "2022-06-30",
+          "net_margin": -0.061277034
+        },
+        "BA": {
+          "fiscal_label": "FY2022 Q2",
+          "period_end_date": "2022-06-30",
+          "net_margin": 0.0115700498
+        },
+        "AAPL": {
+          "fiscal_label": "FY2022 Q3",
+          "period_end_date": "2022-06-25",
+          "net_margin": 0.2343567304
+        }
+      },
+      "ticker": "CVNA,BA,AAPL",
+      "id": "q56"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in June 2024. Which had the highest net margin in that quarter: PTON, BA, INTC?",
+      "options": [
+        "PTON",
+        "BA",
+        "INTC"
+      ],
+      "answer": "A",
+      "evidence": {
+        "PTON": {
+          "fiscal_label": "FY2024 Q4",
+          "period_end_date": "2024-06-30",
+          "net_margin": -0.047389683
+        },
+        "BA": {
+          "fiscal_label": "FY2024 Q2",
+          "period_end_date": "2024-06-30",
+          "net_margin": -0.0853195778
+        },
+        "INTC": {
+          "fiscal_label": "FY2024 Q2",
+          "period_end_date": "2024-06-29",
+          "net_margin": -0.1254578041
+        }
+      },
+      "ticker": "PTON,BA,INTC",
+      "id": "q57"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in September 2023. Which had the highest net margin in that quarter: INTC, MSFT, COST?",
+      "options": [
+        "INTC",
+        "MSFT",
+        "COST"
+      ],
+      "answer": "B",
+      "evidence": {
+        "INTC": {
+          "fiscal_label": "FY2023 Q3",
+          "period_end_date": "2023-09-30",
+          "net_margin": 0.0209775392
+        },
+        "MSFT": {
+          "fiscal_label": "FY2024 Q1",
+          "period_end_date": "2023-09-30",
+          "net_margin": 0.3944123007
+        },
+        "COST": {
+          "fiscal_label": "FY2023 Q4",
+          "period_end_date": "2023-09-03",
+          "net_margin": 0.0273629005
+        }
+      },
+      "ticker": "INTC,MSFT,COST",
+      "id": "q58"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in September 2025. Which had the highest net margin in that quarter: PTON, AAPL, MSFT?",
+      "options": [
+        "PTON",
+        "AAPL",
+        "MSFT"
+      ],
+      "answer": "C",
+      "evidence": {
+        "PTON": {
+          "fiscal_label": "FY2026 Q1",
+          "period_end_date": "2025-09-30",
+          "net_margin": 0.0252360203
+        },
+        "AAPL": {
+          "fiscal_label": "FY2025 Q4",
+          "period_end_date": "2025-09-27",
+          "net_margin": 0.2680498897
+        },
+        "MSFT": {
+          "fiscal_label": "FY2026 Q1",
+          "period_end_date": "2025-09-30",
+          "net_margin": 0.3572283805
+        }
+      },
+      "ticker": "PTON,AAPL,MSFT",
+      "id": "q59"
+    },
+    {
+      "template": "calendar_quarter",
+      "question": "Consider the fiscal quarter of each company that ended in September 2024. Which had the highest net margin in that quarter: AAPL, COST, PTON?",
+      "options": [
+        "AAPL",
+        "COST",
+        "PTON"
+      ],
+      "answer": "A",
+      "evidence": {
+        "AAPL": {
+          "fiscal_label": "FY2024 Q4",
+          "period_end_date": "2024-09-28",
+          "net_margin": 0.1552301696
+        },
+        "COST": {
+          "fiscal_label": "FY2024 Q4",
+          "period_end_date": "2024-09-01",
+          "net_margin": 0.0295368709
+        },
+        "PTON": {
+          "fiscal_label": "FY2025 Q1",
+          "period_end_date": "2024-09-30",
+          "net_margin": -0.0015358362
+        }
+      },
+      "ticker": "AAPL,COST,PTON",
+      "id": "q60"
+    }
+  ]
+}

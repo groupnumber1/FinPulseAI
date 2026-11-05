@@ -1,0 +1,9 @@
+{
+ "model": "claude-haiku-5-5",
+ "tools": false,
+ "temperature": 1.0,
+ "max_tokens": 6000,
+ "agents": 5,
+ "rounds": 2,
+ "questions": "questions.json"
+}

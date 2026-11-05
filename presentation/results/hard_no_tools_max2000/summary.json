@@ -1,0 +1,130 @@
+{
+  "run": "hard_no_tools",
+  "questions": 60,
+  "agents": 5,
+  "unparsed_answers": 55,
+  "strategies": [
+    {
+      "name": "Single agent",
+      "accuracy": 0.6467,
+      "accuracy_std": 0.0287,
+      "latency_s": 4.8821,
+      "tokens": 1307.836667,
+      "cost_usd": 0.000558,
+      "llm_agent_runs": 1,
+      "accuracy_by_template": {
+        "sum_net_income": 0.62,
+        "biggest_jump": 0.56,
+        "average_margin": 0.64,
+        "count_margin_above": 0.56,
+        "two_year_growth": 0.6,
+        "calendar_quarter": 0.9
+      }
+    },
+    {
+      "name": "Majority vote (5 agents)",
+      "accuracy": 0.7,
+      "accuracy_std": null,
+      "latency_s": 6.0505,
+      "tokens": 6539.183333,
+      "cost_usd": 0.00279,
+      "llm_agent_runs": 5,
+      "accuracy_by_template": {
+        "sum_net_income": 0.8,
+        "biggest_jump": 0.6,
+        "average_margin": 0.6,
+        "count_margin_above": 0.6,
+        "two_year_growth": 0.7,
+        "calendar_quarter": 0.9
+      }
+    },
+    {
+      "name": "Debate, 1 round",
+      "accuracy": 0.6667,
+      "accuracy_std": null,
+      "latency_s": 11.191167,
+      "tokens": 19554.65,
+      "cost_usd": 0.005966,
+      "llm_agent_runs": 10,
+      "accuracy_by_template": {
+        "sum_net_income": 0.8,
+        "biggest_jump": 0.5,
+        "average_margin": 0.6,
+        "count_margin_above": 0.5,
+        "two_year_growth": 0.7,
+        "calendar_quarter": 0.9
+      }
+    },
+    {
+      "name": "Debate, 2 rounds",
+      "accuracy": 0.6833,
+      "accuracy_std": null,
+      "latency_s": 16.393833,
+      "tokens": 33934.7,
+      "cost_usd": 0.009292,
+      "llm_agent_runs": 15,
+      "accuracy_by_template": {
+        "sum_net_income": 0.8,
+        "biggest_jump": 0.6,
+        "average_margin": 0.7,
+        "count_margin_above": 0.6,
+        "two_year_growth": 0.5,
+        "calendar_quarter": 0.9
+      }
+    },
+    {
+      "name": "Debate, conformist, 1 round",
+      "accuracy": 0.6833,
+      "accuracy_std": null,
+      "latency_s": 8.652667,
+      "tokens": 9073.666667,
+      "cost_usd": 0.003473,
+      "llm_agent_runs": 5.866667,
+      "accuracy_by_template": {
+        "sum_net_income": 0.8,
+        "biggest_jump": 0.5,
+        "average_margin": 0.6,
+        "count_margin_above": 0.6,
+        "two_year_growth": 0.7,
+        "calendar_quarter": 0.9
+      }
+    },
+    {
+      "name": "Debate, conformist, 2 rounds",
+      "accuracy": 0.6667,
+      "accuracy_std": null,
+      "latency_s": 9.883,
+      "tokens": 10220.25,
+      "cost_usd": 0.003764,
+      "llm_agent_runs": 6.25,
+      "accuracy_by_template": {
+        "sum_net_income": 0.7,
+        "biggest_jump": 0.5,
+        "average_margin": 0.6,
+        "count_margin_above": 0.6,
+        "two_year_growth": 0.7,
+        "calendar_quarter": 0.9
+      }
+    }
+  ],
+  "dynamics": {
+    "mad": {
+      "mean_agent_accuracy_by_round": [
+        0.6467,
+        0.66,
+        0.6533
+      ],
+      "corrections": 34,
+      "subversions": 32
+    },
+    "conf": {
+      "mean_agent_accuracy_by_round": [
+        0.6467,
+        0.68,
+        0.6733
+      ],
+      "corrections": 17,
+      "subversions": 9
+    }
+  }
+}
