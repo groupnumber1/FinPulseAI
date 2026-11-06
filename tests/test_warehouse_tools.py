@@ -130,5 +130,31 @@ class SchemaGuard(unittest.TestCase):
             self.assertEqual(warehouse._marts_schema(), "ANALYTICS_MSHAREENA_MARTS")
 
 
+class ExpiredSession(unittest.TestCase):
+    def _connection(self, fail_with=None):
+        cur = mock.Mock(description=[("TICKER",)])
+        cur.fetchall.return_value = [("AAPL",)]
+        if fail_with:
+            cur.execute.side_effect = fail_with
+        return mock.Mock(cursor=mock.Mock(return_value=cur))
+
+    def test_reconnects_once_when_snowflake_session_expired(self):
+        expired = Exception("Authentication token has expired.")
+        expired.errno = 390114
+        stale, fresh = self._connection(expired), self._connection()
+        with mock.patch.object(warehouse, "_connection", side_effect=[stale, fresh]), \
+                mock.patch.object(warehouse, "_reset_connection") as reset:
+            self.assertEqual(warehouse._query("select 1", {}), [{"ticker": "AAPL"}])
+        reset.assert_called_once()
+
+    def test_other_errors_are_not_retried(self):
+        broken = self._connection(RuntimeError("syntax error"))
+        with mock.patch.object(warehouse, "_connection", return_value=broken), \
+                mock.patch.object(warehouse, "_reset_connection") as reset:
+            with self.assertRaises(RuntimeError):
+                warehouse._query("select 1", {})
+        reset.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

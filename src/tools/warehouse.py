@@ -111,14 +111,36 @@ def _connection():
         return _conn
 
 
+# Snowflake: "Authentication token has expired". A connection left idle for
+# hours (a long-running MCP server or Streamlit app) gets this.
+_SESSION_EXPIRED = 390114
+
+
+def _reset_connection():
+    global _conn
+    with _lock:
+        if _conn is not None:
+            try:
+                _conn.close()
+            except Exception:
+                pass
+        _conn = None
+
+
 def _query(sql: str, params: dict) -> list[dict]:
-    cur = _connection().cursor()
-    try:
-        cur.execute(sql.format(marts=_marts_schema()), params)
-        columns = [c[0].lower() for c in cur.description]
-        return [{c: _jsonable(v) for c, v in zip(columns, row)} for row in cur.fetchall()]
-    finally:
-        cur.close()
+    for attempt in (1, 2):
+        cur = _connection().cursor()
+        try:
+            cur.execute(sql.format(marts=_marts_schema()), params)
+            columns = [c[0].lower() for c in cur.description]
+            return [{c: _jsonable(v) for c, v in zip(columns, row)} for row in cur.fetchall()]
+        except Exception as e:
+            if attempt == 1 and getattr(e, "errno", None) == _SESSION_EXPIRED:
+                _reset_connection()  # log in again and retry once
+                continue
+            raise
+        finally:
+            cur.close()
 
 
 def list_companies() -> list[dict]:
