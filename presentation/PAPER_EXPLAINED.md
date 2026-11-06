@@ -28,6 +28,8 @@
 | **Tokens** | The unit AI companies charge by, roughly ¾ of a word. More tokens means more cost and more waiting. |
 | **Accuracy** | The percentage of questions answered correctly. |
 | **Latency** | How long you wait for an answer, in seconds. |
+| **"From memory"** | Answering using only what the AI absorbed during its training, with no way to look anything up. Like a closed-book exam. (See question 1 in section 12.) |
+| **Temperature** | A setting for how much randomness the AI uses when it picks its words. 0 = nearly the same answer every time; 1 = thinks it through fresh each time. We used 1.0. (See question 2 in section 12.) |
 
 ---
 
@@ -255,6 +257,163 @@ Steps 2 and 3 make the whole point in about a minute: **if every agent starts fr
 
 ---
 
-## 12. One-sentence summary
+## 12. Questions we asked ourselves (and the answers)
+
+These are the questions that came up while preparing. If they confused us, they'll probably come up in Q&A too.
+
+### 1. What "memory" are we talking about?
+
+**What the AI learned during its training**, not a saved file, a database, or the chat history.
+
+Before release, a model like Claude Haiku 5.5 is trained on a huge amount of text: websites, books, news. It doesn't store that text like a hard drive. It absorbs patterns, the way you remember a headline without having the article in front of you. So it may vaguely "remember" whether Boeing's revenue went up, but that memory can be fuzzy, mixed up with another quarter, or missing if the report came out after its training ended.
+
+| | Part A: from memory | Part B: with tools |
+|---|---|---|
+| What the agent has | The question + what it absorbed in training | The question + our tools, which fetch exact numbers from our database |
+| Like a student who… | takes a closed-book exam | takes an open-book exam |
+| Result | 72% | 100% |
+
+It does **not** mean the agents remember earlier questions (each question starts fresh) or share anything with each other. In debate rounds they see each other's answers only because we paste those answers into the next request.
+
+### 2. What is temperature, and why did we use 1?
+
+The AI writes one word at a time, choosing from a ranked list of likely next words. Temperature decides how it picks:
+
+| Temperature | Behaviour |
+|---|---|
+| **0** | Almost always takes the top choice. Ask 5 times, get nearly the same answer 5 times. |
+| **0.5** | Usually the top choice, sometimes the second. |
+| **1.0** | Picks in proportion to the odds, so answers can differ between tries. |
+
+On Anthropic's service the range is 0 to 1, and **1.0 is the default**. We used it because **voting and debate only mean something if the agents can disagree.** At 0, five agents would give the same answer, the vote would just repeat it, and there'd be nothing to debate. It worked: the five agents scored differently on their own (72.0% ± 3.2), so there were real splits to vote on.
+
+The downside: each agent is slightly less reliable, and results vary from run to run. That's why the live demo may not give exactly the same result twice.
+
+### 3. Are we applying debate in our project, or voting, or conformist debate?
+
+There are two separate things:
+
+- **The experiment:** we built **all four** strategies (single, vote, debate, conformist) to test the paper's claim on our data. This is the "practical implementation of the paper's technique".
+- **The product (Phase 4):** based on the results, FinPulseAI uses **voting**, not debate.
+
+| Part of FinPulseAI | What we apply |
+|---|---|
+| **Judge** | Asked 5 times; majority wins. **This is the main thing we take from the paper.** |
+| **Bull and Bear** | Each writes **one** case; no back-and-forth rounds. |
+| **Conformist rule** | A backup only: if we ever add a step where agents revise answers, the majority keeps its answer. Right now there's no such step. |
+| **Debate rounds** | **Not used.** Tested; cost more, didn't help. |
+
+Phase 4 isn't built yet. These decisions are recorded in `docs/roadmap.md`.
+
+### 4. Does voting win, or does conformist debate win too?
+
+**Voting wins.** Conformist debate **tied** with it but didn't beat it.
+
+| From memory | Accuracy | Tokens per question | Wait |
+|---|---|---|---|
+| **Majority vote** | **75.0%** | **4,356** | **4.2 s** |
+| Conformist debate, 2 rounds | 75.0% | 5,987 | 6.4 s |
+| Plain debate, 2 rounds | 73.3% | 24,369 | 11.6 s |
+
+Same accuracy, but the vote is cheaper, faster and simpler. **Conformist isn't an improvement on voting. It's a repair for debate**: it stops debate from breaking correct answers (5 broken instead of 22), which brings it back up to the vote's level. With tools, all three scored 100%.
+
+### 5. Who votes 5 times?
+
+**Nobody different. It's the same Judge, asked the same question 5 separate times.** Each answer counts as one vote.
+
+| Ask # | Judge's verdict |
+|---|---|
+| 1 | Healthy |
+| 2 | Healthy |
+| 3 | Healthy |
+| 4 | At risk |
+| 5 | Healthy |
+
+Result: **Healthy, with 4 out of 5 confidence.** The answers can differ because of temperature (question 2). If the case is clear, all 5 agree. If it's borderline, they split, and we know it's uncertain.
+
+It's not five different AI models, not Bull and Bear voting, and not users voting. It's exactly what our experiment did: "Agent 1" to "Agent 5" were the same Claude model called 5 separate times.
+
+**Two everyday comparisons:**
+- **The "Regenerate" button.** You know how ChatGPT or Claude gives a slightly different answer when you click Regenerate? Imagine 5 tabs with the same question, pressing Enter in all at once, and counting the answers.
+- **The weather forecast.** "70% chance of rain" often means forecasters ran the same weather model many times with tiny variations, and 7 of 10 runs showed rain. "4 out of 5 say Healthy" works the same way: confidence from counting, not guessing.
+
+### 6. Do the 5 runs happen one after another?
+
+No. **All 5 are sent at the same time (in parallel)**, so you wait about as long as for one: the slowest of the five.
+
+| How | Wait |
+|---|---|
+| One after another | 5 × ~3 s = ~15 s |
+| **In parallel (what we do)** | ~3–4 s |
+
+Our experiment shows it: a single agent took **3.3 s** per question, a vote of five **4.2 s**. Running at the same time also means none of the five can see the others' answers, which keeps the vote fair. Debate is slower (11.6 s) because each round must wait for every agent to finish before the next round can start.
+
+Parallel saves **time**, not **money**: you still pay for 5 calls.
+
+### 7. Won't asking the Judge 5 times cost more?
+
+Yes, the Judge step costs more than one call, but it stays small.
+
+1. **One call costs a fraction of a cent.** Rough estimate: if the Judge reads ~10,000 tokens and writes ~1,000, one call is ~$0.0015, five are ~$0.0075 (under 1 cent per company), and all 12 companies are about $0.09. *(Estimates; Phase 4 will log the real numbers.)*
+2. **Caching makes the repeats cheaper.** All 5 calls send the same evidence, so after the first one, the AI service can re-read it at about a tenth of the normal input price.
+3. **We only pay once per company per filing.** Verdicts are saved (planned in Phase 6), and companies file new numbers about four times a year.
+
+Compare: debate made **every agent re-read everyone, every round**, which cost 19× the tokens in our experiment, and didn't help. If we need it even cheaper, we can use 3 samples, or ask twice and only ask more when the first two disagree.
+
+### 8. What if all 5 give the wrong answer?
+
+**Then the vote is wrong too.** Voting only fixes one-off slips, not mistakes all five share. We saw this: on the Boeing question, from memory, **all 5 agents said "lower" and the answer was "higher"**.
+
+That's why FinPulseAI doesn't rely on voting alone:
+
+| Layer | What it catches |
+|---|---|
+| **1. Tools** | The biggest shared mistake, misremembering numbers. The Boeing question went from 0/5 to 5/5. |
+| **2. Verifier (code)** | Checks every cited number against the database, and rejects the verdict even if all 5 agreed. After a limited number of retries, it shows an error instead of a wrong verdict. |
+| **3. Citations** | Every claim links to the filing it came from, so a person can check. |
+| **4. The 120-question test** | Run after every change, so a change that makes the AI consistently wrong gets caught before release. |
+
+**Still not covered:** the numbers can be right and the *judgement* still wrong (all 5 say "Healthy" for a company most analysts would call risky). Code can check numbers, not opinions. So we show both the Bull and Bear cases and the confidence. Even 5/5 means "the AI is consistent", not "guaranteed right".
+
+### 9. So are the agents useless if they can all be wrong?
+
+No. **All five being wrong happened only in the from-memory test, and FinPulseAI never runs that way.**
+
+| Setup | How often all 5 were wrong |
+|---|---|
+| From memory (no data) | It happened (e.g. Boeing, 0 out of 5) |
+| **With our tools** (how FinPulseAI runs) | **Never.** Across 1,800 answers, no agent chose a wrong option. |
+
+An agent with tools is like a student taking an open-book exam: it can still occasionally misread something (that's what the code check is for), but it isn't guessing. The agents do the slow work, finding the numbers and writing the explanation, and the code double-checks them. No system is perfect, and a human analyst can be wrong too. The goal is that wrong answers are rare, caught, or clearly labelled as uncertain.
+
+### 10. Isn't 75% far too low for finance?
+
+**Yes, 75% would be unacceptable for finance. But it isn't our product's number.** It's the from-memory test, which we ran to show how bad guessing is.
+
+| Test | Score |
+|---|---|
+| From memory (no data) | 72–75% |
+| **With our tools** (how FinPulseAI runs) | **100%** easy, **99.3%** hard |
+
+It's worse than it sounds: many easy questions have only 2 options, so a coin flip gets about 50%. From memory, the AI was only about 22 points better than a coin flip. **That's the lesson: never let an AI answer finance questions from memory.** Make it look up the real numbers, which is exactly what FinPulseAI's data layer and tools do.
+
+### 11. Why does the demo show "cut off" for some agents on the hard set?
+
+On two hard questions (q43 and q48), Agent 5 ran out of space. The run allowed at most **2,000 tokens** per reply, and the agent was still writing its comparison table when it hit the limit, so it never reached its final answer. It wasn't wrong; it just didn't vote.
+
+- The group was still right: the vote was 4–0.
+- In the debate rounds, the same agent answered correctly.
+- We raised the limit to 6,000 for later runs.
+- We didn't patch the saved results. The later rounds were built on the original answers, so swapping in new ones would mix two different setups.
+
+The demo page labels these as "✂️ cut off (no final answer)". It's actually a good example of voting covering a one-off failure.
+
+### 12. Why is there no "hard set, from memory" result?
+
+We ran it, but with the 2,000-token limit. Many from-memory answers on the hard set were cut off before the final answer, so the scores measured the length limit, not the AI's knowledge. We dropped that run rather than spend more re-running it. It's listed as a limitation (section 10).
+
+---
+
+## 13. One-sentence summary
 
 > Having several AI agents argue didn't produce better answers than simply letting them vote, and letting a single agent look up the real data mattered far more than either, so FinPulseAI will vote instead of debate and will always ground its answers in the data.

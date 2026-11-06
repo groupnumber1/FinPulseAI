@@ -151,10 +151,12 @@ with question_tab:
             show_round(f"{strategy}, round {t}", run[f"{key}_r{t}"][q["id"]])
 
 
-@st.cache_resource(show_spinner="Loading the warehouse (once)...")
-def _warehouse_ready() -> bool:
-    agent.warm_cache()
-    return True
+def _warehouse_ready():
+    # Check the cache itself, not a remembered flag: Streamlit re-imports agent.py
+    # when files change, which empties the cache.
+    if not agent._cache:
+        with st.spinner("Loading the warehouse (once)..."):
+            agent.warm_cache()
 
 
 def live_round(title: str, jobs: list, correct: str) -> list[dict]:
