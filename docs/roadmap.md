@@ -43,6 +43,16 @@ biggest risks?") goes to one agent with the tools, which answers with
 citations. Decided 2026-11-11, over a report page alone (simpler, but no free
 questions) and a plain chatbot (no structured verdict).
 
+**Who it's for:** beginner investors and business students who want to know
+whether a company is financially sound without reading a 200-page annual
+report or knowing finance jargon. Design for that person: plain English
+("debt is about 7 times what the company is worth on paper", not just
+"debt-to-equity 6.97"), sources they can click, a stated confidence, both
+sides of the case, and a polite refusal for "should I buy?" questions. Not for
+professional analysts (they have Bloomberg) and never investment advice. The
+people who will actually use it by December 7 are the professor and class
+(the demo) and recruiters (the repo and video).
+
 Built in two steps, so step 1 is already a working product if time runs out:
 
 1. **Verdict card:** Research → Bull and Bear → Judge (voted 5×) → Verifier.
