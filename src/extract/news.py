@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 
 import requests
 
+from extract import companies
 from extract.provenance import with_provenance
 
 logger = logging.getLogger(__name__)
@@ -29,51 +30,34 @@ TIMEOUT_SECONDS = 30
 MAX_RETRIES = 3
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 
-# A ticker alone is ambiguous ("V", "W", "TGT"), so search by name, adding a
-# word of context where the name is a common word ("target", "carnival").
-SEARCH_TERMS = {
-    "AAPL": "Apple", "MSFT": "Microsoft", "COST": "Costco", "V": "Visa payments",
-    "BA": "Boeing", "DIS": "Disney", "PTON": "Peloton", "CCL": "Carnival cruise line",
-    "CVNA": "Carvana", "INTC": "Intel chipmaker", "W": "Wayfair", "TGT": "Target retailer",
-}
-# Searches tried in order until a ticker has MIN_STORIES stories. The first is
-# enough for most companies; the backups cost a credit each and run only when
-# the filters left too little. For smaller companies Tavily's news search can
-# fall back to general news: on 2026-11-11 "Carvana news" and "Wayfair news"
+# Search terms and headline names come from the company registry
+# (dbt/seeds/company_reference.csv, see extract/companies.py): a ticker alone is
+# ambiguous ("V", "W"), so searches use the name, and a few names get context
+# there ("Target retailer", "Carnival cruise line").
+#
+# Searches are tried in order until a ticker has MIN_STORIES stories. The first
+# is enough for most companies; the two backups cost a credit each and run only
+# when the filters left too little. For smaller companies Tavily's news search
+# can fall back to general news: on 2026-11-11 "Carvana news" and "Wayfair news"
 # returned 20 results each and not one headline named the company. So the
 # backups use exact_match with the name in quotes, which only returns pages
 # that contain it (that brought Wayfair from 0 stories to 6).
-BACKUP_QUERIES = {
-    "AAPL": ['"Apple" stock news', '"Apple" earnings'],
-    "MSFT": ['"Microsoft" stock news', '"Microsoft" earnings'],
-    "COST": ['"Costco" stock news', '"Costco" earnings'],
-    "V": ['"Visa Inc" news', '"Visa" earnings'],
-    "BA": ['"Boeing" stock news', '"Boeing" earnings'],
-    "DIS": ['"Disney" stock news', '"Disney" earnings'],
-    "PTON": ['"Peloton" news', '"Peloton" earnings'],
-    "CCL": ['"Carnival Corporation" news', '"Carnival" cruise earnings'],
-    "CVNA": ['"Carvana" news', '"Carvana" earnings'],
-    "INTC": ['"Intel" stock news', '"Intel" earnings'],
-    "W": ['"Wayfair" news', '"Wayfair" earnings'],
-    "TGT": ['"Target Corporation" news', '"Target" retailer earnings'],
-}
 MIN_STORIES = 3
+
+
+def queries(ticker: str) -> list[str]:
+    c = companies.get(ticker)
+    return [f"{c.news_query} news", f'"{c.news_quoted_name}" news', f'"{c.news_quoted_name}" earnings']
+
 
 # A story is kept only if its headline names the company, matched with its
 # capitals so "U.S. intel report" isn't Intel. A first test without this rule
 # returned roundups and stories about other companies (GM and Toyota for
 # Carvana, a cruise-ship crime for Carnival).
-HEADLINE_NAMES = {
-    "AAPL": r"Apple|AAPL", "MSFT": r"Microsoft|MSFT", "COST": r"Costco|COST",
-    "V": r"Visa", "BA": r"Boeing", "DIS": r"Disney|DIS", "PTON": r"Peloton|PTON",
-    "CCL": r"Carnival|CCL", "CVNA": r"Carvana|CVNA", "INTC": r"Intel|INTC",
-    "W": r"Wayfair", "TGT": r"Target|TGT",
-}
-# Headlines that name the company but aren't about it.
-HEADLINE_EXCLUDE = {
-    "V": r"(?i)\bvisas\b|visa (rules|policy|policies|requirements|applications?|holders?|fees?|ban|program)|immigra",
-    "TGT": r"(?i)price target|target price",
-}
+def _headline_pattern(ticker: str) -> str:
+    return "|".join(re.escape(n) for n in companies.get(ticker).headline_names)
+
+
 # Quote pages and market roundups: not a story about the company.
 NOT_A_STORY = re.compile(
     r"(?i)stock price|latest (stock )?news|quote & history|headlines\b|"
@@ -153,9 +137,9 @@ def _clean_title(title: str) -> str:
 
 
 def _is_about(ticker: str, title: str) -> bool:
-    if NOT_A_STORY.search(title) or not re.search(rf"\b({HEADLINE_NAMES[ticker]})\b", title):
+    if NOT_A_STORY.search(title) or not re.search(rf"\b({_headline_pattern(ticker)})\b", title):
         return False
-    exclude = HEADLINE_EXCLUDE.get(ticker)
+    exclude = companies.get(ticker).news_exclude
     return not (exclude and re.search(exclude, title))
 
 
@@ -163,7 +147,10 @@ def _headline_words(title: str, ticker: str) -> set[str]:
     # Drop a trailing " - Reuters" / " | CNBC" and the company's own name,
     # which every headline shares.
     title = re.split(r"\s[-|–]\s(?=[^-|–]*$)", title)[0]
-    skip = set(SEARCH_TERMS[ticker].lower().split())
+    # Every headline shares the company's names and ticker, so they'd inflate
+    # the overlap between unrelated stories.
+    c = companies.get(ticker)
+    skip = set(" ".join([c.display_name, c.news_query, c.news_quoted_name, *c.headline_names]).lower().split())
     return {w for w in re.findall(r"[a-z0-9]+", title.lower()) if len(w) > 2 and w not in skip}
 
 
@@ -224,7 +211,7 @@ def build_news_rows(ticker: str, results: list[dict]) -> list[dict]:
             "source": urlparse(c["url"]).netloc.removeprefix("www."),
             "published_at": c["published_at"],
             "relevance_score": round(float(c.get("score") or 0), 4),
-            "search_query": c.get("_query") or f"{SEARCH_TERMS[ticker]} news",
+            "search_query": c.get("_query") or queries(ticker)[0],
         }, source_url=c["url"], content=f"{c['title']}\n{c['snippet']}"))
         if len(rows) == STORIES_KEPT:
             break
@@ -233,10 +220,6 @@ def build_news_rows(ticker: str, results: list[dict]) -> list[dict]:
 
 def _dot(a, b) -> float:
     return float(sum(x * y for x, y in zip(a, b)))
-
-
-def queries(ticker: str) -> list[str]:
-    return [f"{SEARCH_TERMS[ticker]} news", *BACKUP_QUERIES[ticker]]
 
 
 def extract_news(ticker: str) -> list[dict]:

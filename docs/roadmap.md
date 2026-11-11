@@ -68,7 +68,7 @@ moves everything up and keeps the gained week as buffer at the end.
 | Nov 12–14 | Finish step 1: save verdicts in Snowflake (`AGENT_VERDICTS`); golden facts per company and the eval script (a good parallel task for a teammate) | A repeat request returns the saved card for free; one command prints the eval table | |
 | Nov 15–21 | Step 2: the chat agent (tools, `analyze_company`, scope rules, number check on answers, conversation memory, cost guards); the comparison tool if questions need it | A comparison, a risk and a news question each get cited answers in the terminal | |
 | Nov 22–28 | FastAPI `/chat`; the Streamlit chat app with verdict cards inline; the chat test set (~60 questions) (Thanksgiving Nov 26, plan lighter) | You can chat with the app; the test set scores numbers, citations and refusals | |
-| Nov 29 – Dec 4 | Voice prompt (Gradium), Docker Compose for the whole stack, CI, DAG schedule, final docs and architecture diagram | `docker compose up` starts everything; voice works | |
+| Nov 29 – Dec 4 | Voice prompt (Gradium), Docker Compose for the whole stack, **deploy to AWS EC2** (see Phase 6), DAG schedule, CI, final docs and architecture diagram | The app runs on EC2 behind an access code, the DAG refreshes data on its own, voice works | |
 | Dec 5–7 | Buffer, demo script and rehearsal only, no new features | Rehearsed demo | |
 
 **Cut first if we fall behind:** voice, then conversation memory (each question
@@ -192,12 +192,16 @@ This phase is what separates a demo from a project you can defend.
 | [ ] | Streamlit chat app: chat box for questions about the 12 companies; verdict cards (rating, confidence, Bull and Bear, metrics, price chart) render inside the chat; citations are clickable | Works for all 12 tickers; a health question shows a card, other questions show cited text | |
 | [ ] | 🎤 Voice prompt (optional, cut first): record with `st.audio_input`, transcribe with Gradium speech-to-text from the server (key in `.env` as `GRADIUM_API_KEY`, never in the browser), show the transcript for editing before it is sent | A spoken question is transcribed and answered; nothing is sent before the user confirms | |
 | [ ] | Add the backend and frontend as services in `docker-compose.yml` | `docker compose up` starts the whole stack | |
+| [ ] | **Deploy to AWS EC2** (decided 2026-11-11): one `t3.large` (8 GB, ~$0.08/hour, ~$2/day if left on) in `us-east-1`, Ubuntu, 30 GB disk, running the whole stack in Docker: Airflow, its Postgres, FastAPI and the Streamlit chat app. Hosted on Nithya's or Anusha's AWS account (unused student credits; Shareena's have run out), kept on the **Free plan**: up to $200 of credits, and no charges are possible unless the account is upgraded, so the class demo can't produce a bill. If the Free plan blocks a `t3.large`, decide as a team: a smaller instance with Airflow on a laptop, or upgrading. The owner creates an IAM user per teammate (EC2 access only, never the root login), sets an AWS Budget alert at $5 and $20, and checks the credits' expiry date. After the course: terminate the instance and delete its disk | `docker compose up` on EC2 starts everything; the chat answers a question end to end; the DAG runs there with `DBT_TARGET=prod` and the app reads the shared `ANALYTICS_*` schemas | |
+| [ ] | Lock down the server: only the chat app is public, over HTTPS (Caddy + a free `<ip>.sslip.io` hostname). Airflow's UI (8080) is closed to the internet and reached by SSH tunnel, with the default login changed. Secrets (`.env`, the Snowflake key) are copied to the server with `chmod 600`, never into git or an image | A port scan from outside shows only 22 (SSH, limited to our IPs) and 443 | |
+| [ ] | Invite-only access: an access code (`APP_ACCESS_CODE` in `.env`) shared with the professor and class, plus a daily Claude spending cap in the app (e.g. $1/day; past it, only saved verdicts are shown) and the Anthropic console limit | Without the code nobody can ask a question; past the cap no new LLM calls are made | |
+| [ ] | Demo-day routine: start the instance before class, check the morning DAG run is green, stop it afterwards (it only costs while running) | A written checklist in the README | |
 
 ## Phase 7: Production hardening (last)
 
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | DAG schedule (parked on purpose until now), e.g. weekdays after market close | Runs on its own; failures are visible | |
+| [ ] | DAG schedule (parked on purpose until now), e.g. weekdays after market close (6pm ET). Turned on on the EC2 server; ~15 Tavily credits and a little Snowflake credit per run (trial: $388 of $400 left, ends ~2027-02-19) | Runs on its own; failures are visible | |
 | [ ] | Share-count and market-cap cross-checks in `validation.py` | Implemented, or explicitly descoped with a reason | |
 | [ ] | CI with GitHub Actions: `pytest` + `dbt parse` on every PR (no production credentials) | Checks are required before a PR can merge | |
 | [ ] | Final architecture diagram, docs pass, and demo script | Someone new can follow the docs and run the project end to end | |

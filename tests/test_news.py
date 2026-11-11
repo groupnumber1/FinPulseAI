@@ -58,9 +58,10 @@ BOEING = [
 
 
 class BuildRows(unittest.TestCase):
-    def test_every_ticker_has_search_terms_and_a_headline_name(self):
-        self.assertEqual(set(news.SEARCH_TERMS), set(TICKERS))
-        self.assertEqual(set(news.HEADLINE_NAMES), set(TICKERS))
+    def test_every_ticker_has_three_searches_and_a_headline_name(self):
+        for t in TICKERS:
+            self.assertEqual(len(news.queries(t)), 3, t)
+            self.assertTrue(news._headline_pattern(t), t)
 
     def test_copies_of_one_story_are_kept_once(self):
         rows = news.build_news_rows("BA", BOEING)
@@ -203,8 +204,9 @@ class Search(unittest.TestCase):
         self.assertEqual((rows, len(asked)), ([], 3))
         self.assertIn("no news stories after 3 searches", logs.output[0])
 
-    def test_every_ticker_has_two_backup_searches(self):
-        self.assertTrue(all(len(news.BACKUP_QUERIES[t]) == 2 for t in TICKERS))
+    def test_only_backups_quote_the_name(self):
+        self.assertEqual(news.queries("TGT"), ["Target retailer news", '"Target Corporation" news',
+                                               '"Target Corporation" earnings'])
 
     def test_plan_limit_is_not_retried(self):
         resp = mock.Mock(status_code=432, text="plan limit")

@@ -253,6 +253,17 @@ uv run streamlit run src/view/app.py
 ```
 Opens at http://localhost:8501.
 
+### Adding a company
+
+Every company is one row in [dbt/seeds/company_reference.csv](dbt/seeds/company_reference.csv); the pipeline, the dbt models, the agent tools and the apps all read the list from there ([src/extract/companies.py](src/extract/companies.py)).
+
+1. **Add a row:** `ticker`, `display_name` (the name people and headlines use, e.g. `Nvidia`) and the GICS `sector`. Leave the `news_*` columns empty unless the name is a common word: `news_query` adds context to the first news search ("Target retailer"), `news_quoted_name` is the name the backup searches put in quotes, `headline_names` lists the names a headline may use ("Disney" for Walt Disney), and `news_exclude` drops headlines that use the name for something else ("price target").
+2. **Run the tests:** `uv run python -m unittest discover tests`. A duplicate ticker, a missing name or a broken pattern fails here.
+3. **Load it:** trigger the DAG for just that ticker, e.g. `{"tickers": ["NVDA"]}`. It pulls 5 years of filings, XBRL facts, prices, risk factors and news, and dbt rebuilds the marts. The SEC CIK is looked up automatically.
+4. **Check the validation warnings** in the run's log. Companies tag XBRL differently; a concept that's missing or mistagged may need a row in `standard_metric_map.csv` or `xbrl_fact_exclusions.csv`.
+
+Nothing else changes: the tools accept the new ticker, and the agents and apps list it. Long-running processes read the list when they start, so restart the Streamlit apps and the MCP server after adding a row (Airflow re-reads it on every task).
+
 ### 8. Warehouse tools over MCP (agent layer)
 
 The agents read the warehouse only through six read-only tools in [src/tools/warehouse.py](src/tools/warehouse.py): `list_companies`, `get_company_snapshot`, `get_financial_history`, `get_price_history`, `search_risk_factors` and `get_recent_news`. News is context for the agents, never a source of checked numbers. The last one does semantic search over 10-K risk-factor passages: the pipeline splits each 10-K's Item 1A into ~1,200-character passages, embeds them locally (`fastembed`, `BAAI/bge-small-en-v1.5`, CPU only), and stores them as `VECTOR` columns in Snowflake, where the similarity ranking runs. [src/tools/mcp_server.py](src/tools/mcp_server.py) serves them over MCP (stdio):
