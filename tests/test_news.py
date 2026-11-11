@@ -20,12 +20,12 @@ from validate import validation  # noqa: E402
 def _word_vectors(texts):
     """Stand-in for the embedding model: a unit bag-of-words vector, so texts
     share similarity only through shared words. No model download in tests."""
-    import math, re
+    import math, re, zlib
     vecs = []
     for t in texts:
         v = [0.0] * 512
         for w in re.findall(r"[a-z0-9]+", t.lower()):
-            v[hash(w) % 512] += 1
+            v[zlib.crc32(w.encode()) % 512] += 1   # not hash(): randomized per process
         n = math.sqrt(sum(x * x for x in v)) or 1.0
         vecs.append([x / n for x in v])
     return vecs
