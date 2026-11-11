@@ -182,6 +182,24 @@ class Costs(unittest.TestCase):
                  "cache_read_input_tokens": 1_000_000, "cache_creation_input_tokens": 1_000_000}
         self.assertAlmostEqual(cost_usd(usage), 0.10 + 0.50 + 0.01 + 0.125)
 
+    def test_cache_marker_only_when_caching_is_on(self):
+        from agents.llm import AnthropicLLM
+        sent = []
+
+        class FakeMessages:
+            def parse(self, **kwargs):
+                sent.append(kwargs)
+                usage = mock.Mock(model_dump=mock.Mock(return_value={"input_tokens": 10, "output_tokens": 5}))
+                return mock.Mock(usage=usage, stop_reason="end_turn", parsed_output=Case(points=GOOD_POINTS))
+
+        client = mock.Mock(messages=FakeMessages())
+        for cache in (False, True):
+            AnthropicLLM(client=client, cache=cache).structured(
+                role="bull", system="s", evidence="e", task="t", schema=Case, effort="low")
+        marked = ["cache_control" in kw["messages"][0]["content"][0] for kw in sent]
+        self.assertEqual(marked, [False, True])
+        self.assertEqual(sent[0]["output_config"], {"effort": "low"})
+
     def test_spend_cap_stops_the_run(self):
         spend = Spend(cap_usd=0.01)
         spend.add(0.012)

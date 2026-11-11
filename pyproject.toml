@@ -17,5 +17,6 @@ dependencies = [
     "mcp>=2.3.0",
     "fastembed>=0.9.1",
     "langgraph>=1.2.20",
+    "anthropic>=2.8.0",
 ]
 # TODO: pin versions once the team agrees on them.

@@ -152,6 +152,15 @@ def build_graph(llm: LLM, gather: Callable[[str], dict] | None = None):
     return g.compile()
 
 
+def stream(ticker: str, llm: LLM, gather: Callable[[str], dict] | None = None):
+    """Run the pipeline, yielding (node name, that node's update) as each
+    step finishes, for the terminal and Streamlit views. A failed number
+    check raises VerificationFailed from the last step."""
+    for chunk in build_graph(llm, gather).stream({"ticker": ticker.upper()}, stream_mode="updates"):
+        for node, update in chunk.items():
+            yield node, update or {}
+
+
 def analyze(ticker: str, llm: LLM, gather: Callable[[str], dict] | None = None) -> tuple[Verdict, list[dict]]:
     """Run the pipeline for one ticker: (verified verdict, LLM call records)."""
     state = build_graph(llm, gather).invoke({"ticker": ticker.upper()})

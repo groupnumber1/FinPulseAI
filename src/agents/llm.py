@@ -59,9 +59,17 @@ class LLM(Protocol):
 
 
 class AnthropicLLM:
-    def __init__(self, spend: Spend | None = None, client=None):
+    """`cache=False` for the verdict pipeline: its calls run in parallel
+    (Bull with Bear, then the five Judge samples), so every call starts before
+    any cache entry exists, and the Judge's prefix differs from Bull's anyway
+    (the answer schema is part of it). The first live run (Boeing, 2026-11-11)
+    wrote the cache on all 7 calls and read it on none, which cost ~8% more
+    than not caching. Calls made one after another (the chat) should cache."""
+
+    def __init__(self, spend: Spend | None = None, client=None, cache: bool = False):
         self.spend = spend or Spend()
         self._client = client
+        self.cache = cache
 
     def _get_client(self):
         if self._client is None:
@@ -77,8 +85,8 @@ class AnthropicLLM:
             max_tokens=MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": [
-                # Same system + evidence on every call of a run: cache it.
-                {"type": "text", "text": evidence, "cache_control": {"type": "ephemeral"}},
+                {"type": "text", "text": evidence,
+                 **({"cache_control": {"type": "ephemeral"}} if self.cache else {})},
                 {"type": "text", "text": task},
             ]}],
             output_format=schema,

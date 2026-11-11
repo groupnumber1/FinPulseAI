@@ -1,25 +1,46 @@
-"""Analyze one company from the command line.
+"""Analyze one company from the command line, showing each step as it finishes.
 
     uv run --env-file .env python src/agents/run.py BA --evidence-only   # free: warehouse only
-    uv run --env-file .env python src/agents/run.py BA                   # LLM calls (~$0.02-0.03)
+    uv run --env-file .env python src/agents/run.py BA                   # LLM calls (~$0.01-0.03)
 
-Every run with LLM calls is logged to data/runs/<TICKER>_<time>.json: the
-verdict, each call's tokens, cost and latency, and the prompt versions.
+Every run with LLM calls is saved to data/runs/<TICKER>_<time>.json (see
+agents/runlog.py) and can be replayed in the Streamlit verdict lab.
 """
 import argparse
-import json
 import sys
-import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agents import card, prompts, research  # noqa: E402
 from agents.schemas import EvidenceBundle  # noqa: E402
-from extract.config import DATA_DIR  # noqa: E402
 
-RUNS_DIR = DATA_DIR / "runs"
+
+def _cost(calls: list[dict]) -> str:
+    return f"${sum(c.get('cost_usd', 0) for c in calls):.4f}, {max((c.get('latency_s', 0) for c in calls), default=0):.1f}s"
+
+
+def describe(node: str, update: dict) -> str:
+    calls = update.get("calls", [])
+    if node == "research":
+        b = update["evidence"]
+        kinds = {}
+        for i in b.items:
+            kinds[i.kind] = kinds.get(i.kind, 0) + 1
+        notes = f"; notes: {' / '.join(b.notes)}" if b.notes else ""
+        return f"research   {len(b.items)} evidence items {kinds}{notes}"
+    if node in ("bull", "bear"):
+        return f"{node:10} {len(update[node].points)} points ({_cost(calls)})"
+    if node == "judge":
+        votes = ", ".join(f"{r} {n}" for r, n in sorted(update["votes"].items(), key=lambda kv: -kv[1]))
+        check = "passed" if not update["errors"] else f"{len(update['errors'])} problem(s), revising"
+        return f"judge      5 samples: {votes} -> {update['rating']}; number check {check} ({_cost(calls)})"
+    if node == "revise":
+        check = "passed" if not update["errors"] else f"still {len(update['errors'])} problem(s)"
+        return f"revise     attempt {update['attempts']}: number check {check} ({_cost(calls)})"
+    if node == "finalize":
+        return "finalize   card ready"
+    return node
 
 
 def main() -> int:
@@ -35,27 +56,23 @@ def main() -> int:
         print(f"\n{len(bundle.items)} evidence items", file=sys.stderr)
         return 0
 
-    from agents.graph import analyze
+    from agents.graph import stream
     from agents.llm import AnthropicLLM, Spend
+    from agents.runlog import Run
 
-    spend = Spend()
-    started = time.monotonic()
-    verdict, calls = analyze(args.ticker, AnthropicLLM(spend))
-    log = {
-        "ticker": verdict.ticker,
-        "finished_at": datetime.now(timezone.utc).isoformat(),
-        "latency_s": round(time.monotonic() - started, 2),
-        "cost_usd": round(spend.total_usd, 6),
-        "prompt_versions": prompts.versions(),
-        "calls": calls,
-        "verdict": verdict.model_dump(),
-    }
-    RUNS_DIR.mkdir(parents=True, exist_ok=True)
-    path = RUNS_DIR / f"{verdict.ticker}_{datetime.now():%Y%m%d_%H%M%S}.json"
-    path.write_text(json.dumps(log, indent=1, default=str))
-    print(card.render(verdict))
-    print(f"\n{len(calls)} LLM calls, ${spend.total_usd:.4f}, {log['latency_s']}s. Log: {path}", file=sys.stderr)
-    return 0
+    run = Run(args.ticker)
+    try:
+        for node, update in stream(args.ticker, AnthropicLLM(Spend())):
+            run.add(node, update)
+            print("✓ " + describe(node, update), flush=True)
+    except Exception as e:  # saved either way, so a failed run can be inspected
+        run.error = f"{type(e).__name__}: {e}"
+        print(f"✗ {run.error}", file=sys.stderr)
+    path = run.save()
+    if run.state.get("verdict"):
+        print("\n" + card.render(run.state["verdict"]))
+    print(f"\n{len(run.calls)} LLM calls, ${run.cost_usd:.4f}. Saved: {path}", file=sys.stderr)
+    return 1 if run.error else 0
 
 
 if __name__ == "__main__":
