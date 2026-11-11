@@ -77,8 +77,8 @@ cut:** the agents, the Verifier, the scope rules, the eval table.
 |---|---|---|---|
 | [x] | Full 12-ticker DAG run to load the new cash and debt concepts and the Item 1A text for every company | All 5 tasks green; RAW_RISK_FACTORS has 5 rows for each of 11 tickers (INTC is the documented gap) | Shareena |
 | [x] | Re-enable source freshness for `raw_risk_factors` in `_sources.yml` | `dbt source freshness` passes on all 4 RAW tables | Shareena |
-| [x] | Open PR `Data-Engineering` → `main` and get it reviewed | Merged into `main` (PR #2, 2026-11-03). Tag `v0.1-data-layer` still to add | |
-| [ ] | Build the shared schemas from `main`: `dbt build --target prod` | `ANALYTICS_MARTS` matches `main`. Right now it holds older models from before the dev/prod split | |
+| [x] | Open PR `Data-Engineering` → `main` and get it reviewed | Merged into `main` (PR #2, 2026-11-03), tagged `v0.1-data-layer` | |
+| [x] | Build the shared schemas from `main`: `dbt build --target prod` | `ANALYTICS_MARTS` matches `main`. Built 2026-11-11 from the PR #3 merge: 147 of 147 models, seeds and tests pass; the read-only role reads every tool's table, news included | Shareena |
 | [x] | Bring `README.md` up to date: architecture diagram, pipeline steps (risk factors, `run_dbt`), docs links | README matches the current pipeline | Nithya, Shareena |
 | [x] | Fix the dbt deprecation warnings (generic-test arguments go under `arguments:`) | `dbt build` passes with no deprecation warnings | Nithya |
 | [x] | Update the stale `raw_risk_factors` description in `_sources.yml` | Description matches reality | Nithya |
