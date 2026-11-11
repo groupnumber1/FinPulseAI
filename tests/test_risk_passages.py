@@ -29,6 +29,30 @@ class HtmlToText(unittest.TestCase):
         self.assertEqual(lines, ["Title", "One", "Two"])
 
 
+class ExtractItem1A(unittest.TestCase):
+    BODY = "Our business faces many risks that could matter to investors. " * 20
+
+    def doc(self, *lines):
+        return "".join(f"<p>{line}</p>" for line in lines)
+
+    def test_item_1c_heading_ends_the_section_when_1b_is_missing(self):
+        from extract.sec_edgar import _extract_item_1a
+        text = _extract_item_1a(self.doc("Item 1A. Risk Factors", self.BODY,
+                                         "Item 1C. Cybersecurity", "We have a security program."))
+        self.assertIn("Our business faces", text)
+        self.assertNotIn("security program", text)
+
+    def test_a_cross_reference_to_item_1c_does_not_cut_the_section(self):
+        from extract.sec_edgar import _extract_item_1a
+        text = _extract_item_1a(self.doc(
+            "Item 1A. Risk Factors", self.BODY,
+            "See Part I, Item 1C, Cybersecurity, in this Annual Report for more information.",
+            "Later risk factor text that must be kept. " * 20,
+            "Item 1B. Unresolved Staff Comments", "None."))
+        self.assertIn("Later risk factor text", text)
+        self.assertNotIn("None.", text)
+
+
 class SplitPassages(unittest.TestCase):
     def test_drops_page_noise(self):
         text = "\n".join(["Apple Inc. | 2026 Form 10-K | 5", "21", "Table of Contents", ".", "Real risk text here."])

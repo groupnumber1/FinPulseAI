@@ -61,7 +61,8 @@ balance_sheet as (
         period_start, period_end, value,
         false as is_derived,
         accession_no, filed_date,
-        null as derived_from_accession_no
+        null as derived_from_accession_no,
+        null as derived_from_concept
     from mapped
     where period_type = 'instant'
 
@@ -74,7 +75,8 @@ reported_quarters as (
         period_start, period_end, value,
         false as is_derived,
         accession_no, filed_date,
-        null as derived_from_accession_no
+        null as derived_from_accession_no,
+        null as derived_from_concept
     from mapped
     where period_type = 'quarter'
 
@@ -86,7 +88,8 @@ running_totals as (
         *,
         lag(value) over (partition by cik, metric_key, period_start order by period_end) as prev_value,
         lag(period_end) over (partition by cik, metric_key, period_start order by period_end) as prev_period_end,
-        lag(accession_no) over (partition by cik, metric_key, period_start order by period_end) as prev_accession_no
+        lag(accession_no) over (partition by cik, metric_key, period_start order by period_end) as prev_accession_no,
+        lag(concept) over (partition by cik, metric_key, period_start order by period_end) as prev_concept
     from mapped
     -- Only dollar amounts add up across quarters. EPS does not (share counts
     -- change during the year), so Q4 EPS stays unknown rather than wrong.
@@ -104,7 +107,11 @@ derived_quarters as (
         value - prev_value as value,
         true as is_derived,
         accession_no, filed_date,
-        prev_accession_no as derived_from_accession_no
+        prev_accession_no as derived_from_accession_no,
+        -- The concept the subtracted running total used. Concepts are picked
+        -- per period, so two periods could pick different aliases;
+        -- assert_derived_quarters_use_one_concept checks they never do.
+        prev_concept as derived_from_concept
     from running_totals
     -- Subtract only neighbours one quarter apart. If a 6-month figure is
     -- missing, 9-month minus 3-month would be two quarters, not one.
@@ -143,7 +150,7 @@ quarters as (
 select
     cik, ticker, metric_key, statement, concept, unit,
     period_start, period_end, value,
-    is_derived, accession_no, filed_date, derived_from_accession_no,
+    is_derived, accession_no, filed_date, derived_from_accession_no, derived_from_concept,
     null as reported_minus_derived
 from balance_sheet
 
@@ -152,6 +159,6 @@ union all
 select
     cik, ticker, metric_key, statement, concept, unit,
     period_start, period_end, value,
-    is_derived, accession_no, filed_date, derived_from_accession_no,
+    is_derived, accession_no, filed_date, derived_from_accession_no, derived_from_concept,
     reported_minus_derived
 from quarters

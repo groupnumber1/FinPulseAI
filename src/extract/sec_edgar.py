@@ -162,7 +162,13 @@ _RISK_FACTORS_START_RE = re.compile(
 )
 _RISK_FACTORS_END_RE = re.compile(
     rf"item{_SEP}1\s*b{_SEP}{_flex('unresolved')}\s*{_flex('staff')}\s*{_flex('comments')}"
-    rf"|item{_SEP}2{_SEP}{_flex('properties')}",
+    rf"|item{_SEP}2{_SEP}{_flex('properties')}"
+    # Item 1C (Cybersecurity, 10-Ks since FY2023) ends the section for a filer
+    # that omits the Item 1B heading. Only as a heading at the start of a line:
+    # risk factors cite it mid-sentence ("See Part I, Item 1C, Cybersecurity,
+    # in this Annual Report"; Wayfair's 10-Ks do), and ending there would cut
+    # the section to a third.
+    rf"|(?m:^[ \t]*)item{_SEP}1\s*c{_SEP}{_flex('cybersecurity')}",
     re.IGNORECASE,
 )
 # A real Item 1A section runs for pages; a table-of-contents match is just a
