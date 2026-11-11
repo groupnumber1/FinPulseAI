@@ -1,13 +1,13 @@
-ticker,display_name,sector
-AAPL,Apple,Information Technology
-MSFT,Microsoft,Information Technology
-INTC,Intel,Information Technology
-COST,Costco,Consumer Staples
-TGT,Target,Consumer Staples
-V,Visa,Financials
-BA,Boeing,Industrials
-DIS,Walt Disney,Communication Services
-PTON,Peloton Interactive,Consumer Discretionary
-CCL,Carnival,Consumer Discretionary
-CVNA,Carvana,Consumer Discretionary
-W,Wayfair,Consumer Discretionary
+ticker,display_name,sector,news_query,news_quoted_name,headline_names,news_exclude
+AAPL,Apple,Information Technology,,,,
+MSFT,Microsoft,Information Technology,,,,
+INTC,Intel,Information Technology,Intel chipmaker,,,
+COST,Costco,Consumer Staples,,,,
+TGT,Target,Consumer Staples,Target retailer,Target Corporation,,(?i)price target|target price
+V,Visa,Financials,Visa payments,Visa Inc,,"(?i)\bvisas\b|visa (rules|policy|policies|requirements|applications?|holders?|fees?|ban|program)|immigra"
+BA,Boeing,Industrials,,,,
+DIS,Walt Disney,Communication Services,Disney,Disney,Disney,
+PTON,Peloton Interactive,Consumer Discretionary,Peloton,Peloton,Peloton,
+CCL,Carnival,Consumer Discretionary,Carnival cruise line,Carnival Corporation,,
+CVNA,Carvana,Consumer Discretionary,,,,
+W,Wayfair,Consumer Discretionary,,,,

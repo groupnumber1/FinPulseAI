@@ -2,11 +2,11 @@
 import os
 from pathlib import Path
 
-# Initial company universe. Keep in sync with any downstream filters/seeds.
-TICKERS = [
-    "AAPL", "MSFT", "COST", "V", "BA", "DIS",
-    "PTON", "CCL", "CVNA", "INTC", "W", "TGT",
-]
+# The company universe, from dbt/seeds/company_reference.csv (one row per
+# company; see extract/companies.py). Add a company there, not here.
+from extract.companies import tickers as _tickers
+
+TICKERS = _tickers()
 
 # Annual + quarterly reports. Amendments (10-K/A, 10-Q/A) are excluded for now.
 FILING_FORMS = ["10-K", "10-Q"]

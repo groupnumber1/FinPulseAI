@@ -80,9 +80,21 @@ seeds:
 
   - name: company_reference
     description: >
-      Hand-curated company attributes SEC does not provide: a clean display
-      name and the GICS sector (as of the 2023 GICS changes, e.g. Visa is
-      Financials and Target is Consumer Staples).
+      The company universe: one row per company, read by dbt for dim_company
+      and by the pipeline, the agent tools and the apps (src/extract/companies.py).
+      Hand-curated attributes SEC does not provide: a clean display name and
+      the GICS sector (as of the 2023 GICS changes, e.g. Visa is Financials and
+      Target is Consumer Staples), plus optional news-search hints for names
+      that are common words.
+    config:
+      # Always recreate it: adding a column (as the news hints did) otherwise
+      # fails on the existing table with "invalid identifier". It's 12 rows.
+      full_refresh: true
+      column_types:
+        news_query: varchar
+        news_quoted_name: varchar
+        headline_names: varchar
+        news_exclude: varchar
     columns:
       - name: ticker
         data_tests:
@@ -97,10 +109,16 @@ seeds:
           - not_null
           - accepted_values:
               arguments:
+                # All 11 GICS sectors.
                 values:
-                  - Information Technology
-                  - Industrials
+                  - Communication Services
                   - Consumer Discretionary
                   - Consumer Staples
+                  - Energy
                   - Financials
-                  - Communication Services
+                  - Health Care
+                  - Industrials
+                  - Information Technology
+                  - Materials
+                  - Real Estate
+                  - Utilities

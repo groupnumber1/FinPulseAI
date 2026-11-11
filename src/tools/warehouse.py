@@ -104,16 +104,30 @@ def _jsonable(value):
 
 
 def _connection():
+    """The tools' connection, under the read-only app role only.
+
+    Fails closed: without SNOWFLAKE_APP_ROLE the tools would connect as
+    SNOWFLAKE_ROLE (ACCOUNTADMIN for the loader), so they refuse instead. And
+    the connection is cached only after "use secondary roles none" succeeds;
+    caching it first would let a failed statement leave admin rights active
+    for every later call."""
     global _conn
     with _lock:
         if _conn is None or _conn.is_closed():
             app_role = os.getenv("SNOWFLAKE_APP_ROLE")
-            _conn = get_connection(role=app_role)
-            if app_role:
+            if not app_role:
+                raise RuntimeError("SNOWFLAKE_APP_ROLE is not set: the warehouse tools only run under the "
+                                   "read-only app role (see src/load/create_app_role.sql and .env.example)")
+            conn = get_connection(role=app_role)
+            try:
                 # Snowflake activates every other role granted to the user
                 # (here ACCOUNTADMIN) as secondary roles, and they count for
                 # SELECT/INSERT. Without this the read-only role isn't read-only.
-                _conn.cursor().execute("use secondary roles none")
+                conn.cursor().execute("use secondary roles none")
+            except Exception:
+                conn.close()
+                raise
+            _conn = conn
         return _conn
 
 

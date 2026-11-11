@@ -42,5 +42,9 @@ models:
         description: Filing the value (or, if derived, the later cumulative value) came from.
       - name: derived_from_accession_no
         description: For derived values, the filing of the earlier cumulative value that was subtracted.
+      - name: derived_from_concept
+        description: >
+          For derived quarters, the concept of the subtracted running total.
+          Must equal concept (assert_derived_quarters_use_one_concept).
       - name: reported_minus_derived
         description: Reported minus derived value where both exist; ~0 expected. Checked by assert_derived_quarters_match_reported.

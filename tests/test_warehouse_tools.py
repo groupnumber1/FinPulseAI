@@ -145,6 +145,29 @@ class SchemaGuard(unittest.TestCase):
             self.assertEqual(warehouse._marts_schema(), "ANALYTICS_MSHAREENA_MARTS")
 
 
+class ReadOnlyConnection(unittest.TestCase):
+    def setUp(self):
+        warehouse._conn = None
+        self.addCleanup(setattr, warehouse, "_conn", None)
+
+    def test_refuses_without_the_app_role(self):
+        with mock.patch.dict(os.environ, {"SNOWFLAKE_APP_ROLE": ""}), \
+                mock.patch.object(warehouse, "get_connection") as connect:
+            with self.assertRaises(RuntimeError):
+                warehouse._connection()
+        connect.assert_not_called()
+
+    def test_not_cached_when_disabling_secondary_roles_fails(self):
+        conn = mock.Mock()
+        conn.cursor.return_value.execute.side_effect = RuntimeError("network blip")
+        with mock.patch.dict(os.environ, {"SNOWFLAKE_APP_ROLE": "FINPULSEAI_APP_RO"}), \
+                mock.patch.object(warehouse, "get_connection", return_value=conn):
+            with self.assertRaises(RuntimeError):
+                warehouse._connection()
+        self.assertIsNone(warehouse._conn)
+        conn.close.assert_called_once()
+
+
 class ExpiredSession(unittest.TestCase):
     def _connection(self, fail_with=None):
         cur = mock.Mock(description=[("TICKER",)])

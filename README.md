@@ -1,317 +1,253 @@
 # FinPulseAI
 
-Company financial-health analysis built on **SEC EDGAR filings, XBRL financial facts, and daily market data**.
+FinPulseAI explains the financial health of public companies in plain English, from their SEC filings. Ask "Is Boeing healthy?" and it returns a verdict card: a rating, the evidence for and against, how confident it is, and a link to the filing behind every number. Each number on the card is checked in code against the source data before the card is shown.
 
-**Current phase: warehouse modeling.** An Airflow pipeline pulls SEC and Yahoo Finance data for 12 companies, validates it, and loads it into Snowflake raw tables (239 filings, ~8,000 XBRL facts, ~15,000 price rows, idempotent MERGEs). A dbt project then turns those raw tables into a tested Kimball star schema (Bronze → Silver → Gold): 13 models, 3 seeds and 102 data tests, all passing. See [dbt/README.md](dbt/README.md). Later phases (MCP tools, agents, API, UI) build on the Gold tables.
+**Who it's for:** beginner investors and business students who want to understand whether a company is financially sound without reading a 200-page annual report. It explains; it does not give investment advice.
 
-**Docs:** [project walkthrough](docs/project_walkthrough.md) (start here) · [dimensional model](docs/dimensional_model.md) (star schema design) · [dbt/README.md](dbt/README.md) and [dbt deep dive](docs/dbt_deep_dive.md) (the warehouse layer) · [roadmap](docs/roadmap.md) (what's left, by phase)
-
-**Company universe:** AAPL, MSFT, COST, V, BA, DIS, PTON, CCL, CVNA, INTC, W, TGT
+**Status:** the data pipeline, warehouse, agent tools and verdict pipeline run end to end for 12 companies. A chat interface, deployment and voice input are in progress ([roadmap](docs/roadmap.md)).
 
 ---
 
-## Architecture
+## How it works
 
 ```mermaid
 flowchart LR
     subgraph Sources
-        SEC["SEC EDGAR API<br/>company_tickers · submissions · companyfacts"]
-        YF["Yahoo Finance<br/>(yfinance)"]
-        TV["Tavily news search"]
+        SEC[SEC EDGAR<br/>filings, XBRL facts, 10-K risk factors]
+        YF[Yahoo Finance<br/>daily prices]
+        TV[Tavily<br/>recent news]
     end
-
-    subgraph Airflow["Airflow DAG: finpulseai_ingestion"]
-        direction LR
-        ES["extract_sec<br/>filings + XBRL facts<br/>+ 10-K risk factors"]
-        EM["extract_market<br/>daily OHLCV"]
-        EN["extract_news<br/>recent stories"]
-        VAL["validate_and_cross_check"]
-        LOAD["load_to_snowflake<br/>(MERGE)"]
-        DBT["run_dbt<br/>(dbt deps + dbt build)"]
-        ES --> VAL
-        EM --> VAL
-        EN --> VAL
-        VAL --> LOAD
-        LOAD --> DBT
+    subgraph Pipeline["Airflow DAG"]
+        EX[extract] --> VAL[validate] --> LOAD[load: MERGE] --> DBT[dbt build]
     end
-
-    subgraph Local["data/raw/&lt;run_id&gt;/&lt;TICKER&gt;/"]
-        CSV1[sec_filings.csv]
-        CSV2[xbrl_facts.csv]
-        CSV4[risk_factors.csv]
-        CSV3[market_prices.csv]
-        CSV5[news.csv]
+    subgraph Warehouse["Snowflake"]
+        RAW[(RAW tables)] --> MARTS[(star-schema marts<br/>+ risk passages as vectors)]
     end
-
-    subgraph Snowflake["Snowflake"]
-        subgraph RAW["RAW schema"]
-            T1[RAW_SEC_FILINGS]
-            T2[RAW_XBRL_FACTS]
-            T3[RAW_RISK_FACTORS]
-            T4[RAW_MARKET_PRICES]
-            T5[RAW_NEWS]
-        end
-        subgraph DBTL["dbt: staging → intermediate → marts"]
-            STAR["Star schema<br/>dim_company · dim_date<br/>fct_company_financials · fct_daily_price"]
-            OBT["fct_company_health<br/>(one row per company)"]
-            STAR --> OBT
-        end
+    subgraph Agents["Verdict pipeline (LangGraph)"]
+        R[Research<br/>code] --> B[Bull] & BE[Bear] --> J[Judge ×5<br/>majority vote] --> V[Verifier<br/>code]
     end
-
-    SEC -- "User-Agent header<br/>≤ 8 req/s, retries" --> ES
-    YF --> EM
-    ES --> CSV1 & CSV2 & CSV4
-    TV --> EN
-    EM --> CSV3
-    EN --> CSV5
-    CSV1 & CSV2 & CSV3 & CSV4 & CSV5 -.-> VAL
-    LOAD --> T1 & T2 & T3 & T4 & T5
-    DBT -.-> DBTL
-    T1 & T2 & T3 & T4 & T5 --> STAR
-    OBT --> NEXT["Next: MCP tools → agents → API → UI<br/>(docs/roadmap.md)"]
-
-    classDef todo stroke-dasharray: 5 5;
-    class NEXT todo;
+    SEC & YF & TV --> EX
+    LOAD --> RAW
+    DBT --> MARTS
+    MARTS -- "6 read-only tools (also over MCP)" --> R
+    V --> CARD[Verdict card]
 ```
 
-The dashed box is not built yet.
+1. **Pipeline** ([src/dags](src/dags/finpulseai_ingestion.py)): Airflow pulls 5 years of 10-K/10-Q filings and XBRL financial facts from SEC EDGAR, the Item 1A risk-factor text of each 10-K, daily prices from Yahoo Finance, and recent news from Tavily. It validates everything and MERGEs it into Snowflake, so re-runs never duplicate rows.
+2. **Warehouse** ([dbt/](dbt/README.md)): dbt builds a tested Kimball star schema: staging, intermediate and marts, with 120+ data tests. Risk-factor text is split into passages and embedded locally (`BAAI/bge-small-en-v1.5`), and similarity search runs in Snowflake.
+3. **Tools** ([src/tools](src/tools/warehouse.py)): the agents read the warehouse only through six read-only, parameterized tools: company snapshot, financial history, prices, risk-factor search, news, company list. They run under a Snowflake role with SELECT on the marts only, and are also served over MCP.
+4. **Verdict pipeline** ([src/agents](src/agents/graph.py)):
+   - Research (plain code) gathers a cited evidence bundle.
+   - Bull and Bear agents each argue one side.
+   - A Judge is sampled five times; the majority rating wins, and confidence is the agreement rate.
+   - A Verifier (plain code) checks every number on the card against the evidence. A card that fails goes back to the Judge, at most twice, then the run fails instead of showing a wrong number.
 
-### Pipeline steps
-
-| Step | Task | What it does | Status |
-|---|---|---|---|
-| 1a | `extract_sec` | Looks up each ticker's CIK, pulls 10-K / 10-Q filing metadata (last 5 years), flattens XBRL facts for the concepts the ratios need, and extracts each 10-K's Item 1A risk-factor text | ✅ Done. Risk factors work for 11 of 12 tickers; Intel's 10-K layout is a documented gap |
-| 1b | `extract_market` | Pulls 5 years of daily open / high / low / close / adj close / volume from yfinance. Runs in parallel with 1a | ✅ Done |
-| 1c | `extract_news` | One Tavily news search per company (last 7 days, 15 established outlets, 1 credit each); keeps up to 5 stories whose headline names the company, one per story. Needs `TAVILY_API_KEY` in `.env`; without it the task skips news, and a failed search never blocks the filings | ✅ Done |
-| 2 | `validate_and_cross_check` | Schema, coverage and freshness checks, plus a cross-check between the SEC and market data per ticker | ✅ Done (the share-count / market-cap tolerance checks are still TODO) |
-| 3 | `load_to_snowflake` | MERGEs (upserts) the CSVs into the RAW tables, so re-runs never duplicate rows | ✅ Done and verified against a live Snowflake account - needs key-pair auth set up (see **Snowflake setup** below) and the `SNOWFLAKE_*` values in `.env` |
-| 4 | `run_dbt` | Runs `dbt deps` + `dbt build --target $DBT_TARGET` (default `dev`, i.e. your personal schemas), which rebuilds staging → intermediate → marts and runs every test | ✅ Done |
-
-Extract tasks write CSVs to disk and pass only the file paths to the next task, because a full run is too large for Airflow's XCom.
+   The design follows an experiment in this repo: agents grounded in tools answered 100% of 120 test questions correctly, against 72% from memory, while debate rounds added cost without accuracy (Choi et al., *Debate or Vote*, NeurIPS 2025).
 
 ---
 
-## Repo layout
+## Getting started
 
-```
-finpulseai/
-├── Dockerfile                  # Airflow 3.1 image + ingestion packages
-├── docker-compose.yml          # Airflow + its Postgres metadata DB
-├── pyproject.toml / uv.lock    # Python dependencies for local dev + Streamlit
-├── .env.example                # copy to .env and fill in
-├── data/                       # (gitignored) Airflow logs + extracted CSVs
-├── docs/
-│   ├── project_walkthrough.md  # the whole pipeline, for newcomers
-│   ├── dimensional_model.md    # Kimball star schema design
-│   ├── dbt_deep_dive.md        # every dbt file explained
-│   └── roadmap.md              # remaining work, by phase
-├── dbt/                        # warehouse layer: staging -> intermediate -> marts (see dbt/README.md)
-└── src/
-    ├── dags/
-    │   └── finpulseai_ingestion.py   # the DAG
-    ├── extract/
-    │   ├── config.py           # tickers, filing forms, lookback windows, XBRL concepts
-    │   ├── sec_edgar.py        # CIK map, filings, XBRL facts, 10-K risk factors
-    │   ├── market_data.py      # yfinance daily prices
-    │   ├── http_client.py      # SEC requests: User-Agent, rate limit, retries
-    │   ├── provenance.py       # source_url / extracted_at / content_hash columns
-    │   └── storage.py          # writes CSVs to data/raw/<run_id>/<TICKER>/
-    ├── validate/
-    │   └── validation.py       # schema, coverage, freshness checks + cross-check
-    ├── load/
-    │   ├── create_raw_tables.sql   # Snowflake RAW table DDL
-    │   └── snowflake_loader.py     # MERGE loader
-    └── view/
-        └── app.py              # Streamlit viewer
-```
+### Prerequisites
 
----
+| | Needed for |
+|---|---|
+| [Docker Desktop](https://www.docker.com/) with ≥ 6 GB memory | Airflow (the pipeline) |
+| [uv](https://docs.astral.sh/uv/) (`brew install uv`) | Python environment, dbt, tests, the apps |
+| A [Snowflake](https://signup.snowflake.com/) account (a trial works) | The warehouse |
+| An [Anthropic API key](https://platform.claude.com/) | The verdict pipeline (Claude Haiku 5.5, ~$0.02 per company) |
+| A [Tavily API key](https://app.tavily.com/) (free tier) | Optional: news. Without it, news is skipped |
 
-## Setup
+### 1. Install and configure
 
-### 1. Prerequisites
-- **Docker Desktop**, with at least 6 GB of memory (Settings → Resources)
-- **uv**, only for the Streamlit viewer: `brew install uv`
-- A **Snowflake** account (needed for the load step - the DAG runs without it, but `load_to_snowflake` will fail)
-
-### 2. Environment
 ```bash
+git clone https://github.com/groupnumber1/FinPulseAI.git && cd FinPulseAI
+uv sync
 cp .env.example .env
 ```
-Fill in at least:
-```
-SEC_EDGAR_USER_AGENT=FinPulseAI your.name@northeastern.edu
-AIRFLOW_POSTGRES_USER=airflow
-AIRFLOW_POSTGRES_PASSWORD=any-local-password
-```
-SEC requires the User-Agent to identify you with an email, and blocks requests without one. For news, also set `TAVILY_API_KEY` (a free key from app.tavily.com; keep pay-as-you-go off). Never commit `.env`.
 
-For the load step, see **Snowflake setup** below before filling in the `SNOWFLAKE_*` values - auth is key-pair, not a password.
+`.env` holds every setting and secret; it is gitignored. Fill it in as you go through the steps below. Quote values that contain spaces.
 
-### 3. Start Airflow
-```bash
-docker compose up --build -d
-```
-- UI: http://localhost:8080. Log in with `airflow` / `airflow` (change via `AIRFLOW_ADMIN_USER` / `AIRFLOW_ADMIN_PASSWORD` in `.env`).
-- Stop: `docker compose down`. Logs: `docker compose logs -f airflow`.
+| Variable | Value |
+|---|---|
+| `SEC_EDGAR_USER_AGENT` | `"FinPulseAI you@example.com"`. SEC blocks requests without contact info |
+| `SNOWFLAKE_*` | See step 2 |
+| `SNOWFLAKE_ANALYTICS_SCHEMA` | `ANALYTICS_<YOURNAME>`: your personal dbt schemas (step 4) |
+| `SNOWFLAKE_APP_ROLE` | `FINPULSEAI_APP_RO`: the read-only role the tools require (step 2) |
+| `ANTHROPIC_API_KEY` | Your Claude API key |
+| `TAVILY_API_KEY` | Optional |
+| `AIRFLOW_POSTGRES_USER`, `AIRFLOW_POSTGRES_PASSWORD` | Any values; Airflow's local metadata database |
 
-### 4. Run the pipeline
+### 2. Set up Snowflake
 
-The DAG is manual-only for now (`schedule=None`). In the UI, unpause `finpulseai_ingestion` and click **Trigger**.
+FinPulseAI connects with **key-pair authentication**. Some trial accounts created through Google sign-up silently reject passwords, and key pairs are the standard for service access anyway.
 
-**Test with one company first**, by setting the `tickers` param in the trigger form to:
-```json
-["AAPL"]
-```
-Leave the default to run all 12. From the command line:
-```bash
-docker compose exec airflow airflow dags trigger finpulseai_ingestion --conf '{"tickers": ["AAPL"]}'
-docker compose exec airflow airflow dags trigger finpulseai_ingestion            # all 12
-```
-
-Output goes to `data/raw/<run_id>/<TICKER>/`. With Snowflake set up (step 5) all four tasks finish green and the data lands in Snowflake - confirmed for AAPL alone and for all 12 tickers, with a re-run producing identical row counts (no duplicates). Without Snowflake credentials, `extract_sec`, `extract_market` and `validate_and_cross_check` still go **green**, and only `load_to_snowflake` fails, with a clear "missing Snowflake env var" error rather than a crash.
-
-### 5. Snowflake setup (for the load step)
-
-Authentication is **key-pair, not a password**. This isn't just a preference - on trial accounts created via Google/SSO sign-up, Snowflake accepts a password being *set* via `ALTER USER ... SET PASSWORD`, but then silently rejects it at login (both from a script and from Snowflake's own plain username/password login page). Key-pair auth isn't affected by that restriction, and is the standard way to connect a service/script to Snowflake anyway.
-
-1. **Create a database, warehouse, and the RAW tables.** In a Snowflake worksheet:
+1. **Create the database, warehouse and raw tables** in a Snowflake worksheet:
    ```sql
    CREATE DATABASE IF NOT EXISTS FINPULSEAI;
    CREATE WAREHOUSE IF NOT EXISTS FINPULSEAI_WH WITH WAREHOUSE_SIZE = 'XSMALL' AUTO_SUSPEND = 60 AUTO_RESUME = TRUE;
    ```
-   Then paste and run the full contents of [src/load/create_raw_tables.sql](src/load/create_raw_tables.sql) (with `FINPULSEAI` selected as the active database).
-
-2. **Generate a key pair** (run on your Mac, from the repo root):
+   Then run [src/load/create_raw_tables.sql](src/load/create_raw_tables.sql) with `FINPULSEAI` as the active database.
+2. **Generate a key pair** at the repo root (the private key is gitignored and never leaves your machine):
    ```bash
    openssl genrsa -out snowflake_rsa_key.pem 2048
    openssl pkcs8 -topk8 -inform PEM -outform PEM -in snowflake_rsa_key.pem -out snowflake_rsa_key.p8 -nocrypt
-   openssl rsa -in snowflake_rsa_key.pem -pubout -out snowflake_rsa_key.pub
-   rm snowflake_rsa_key.pem
+   openssl rsa -in snowflake_rsa_key.pem -pubout -out snowflake_rsa_key.pub && rm snowflake_rsa_key.pem
    ```
-   `snowflake_rsa_key.p8` (the private key) never leaves your machine - it's gitignored, like `.env`.
-
-3. **Create a dedicated service account** for the pipeline (don't use your personal login - a `TYPE = SERVICE` user is also how Snowflake expects automated/script access to be set up). In a worksheet:
+3. **Create a service user** and register the public key. The output of `grep -v -- "-----" snowflake_rsa_key.pub | tr -d '\n'` goes in place of `<public key>`:
    ```sql
-   CREATE USER IF NOT EXISTS FINPULSEAI_SVC
-     TYPE = SERVICE
-     DEFAULT_ROLE = ACCOUNTADMIN
-     DEFAULT_WAREHOUSE = FINPULSEAI_WH
-     COMMENT = 'Service account for the FinPulseAI Airflow pipeline';
-
+   CREATE USER IF NOT EXISTS FINPULSEAI_SVC TYPE = SERVICE
+     DEFAULT_ROLE = ACCOUNTADMIN DEFAULT_WAREHOUSE = FINPULSEAI_WH;
    GRANT ROLE ACCOUNTADMIN TO USER FINPULSEAI_SVC;
+   ALTER USER FINPULSEAI_SVC SET RSA_PUBLIC_KEY='<public key>';
+   DESC USER FINPULSEAI_SVC;   -- HAS_KEYPAIR must be true
    ```
-   Then register the public key - paste the output of `grep -v -- "-----" snowflake_rsa_key.pub | tr -d '\n'` into:
-   ```sql
-   ALTER USER FINPULSEAI_SVC SET RSA_PUBLIC_KEY='<paste the public key here>';
+4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas.
+5. **Fill in `.env`:**
    ```
-   Confirm it actually took before moving on:
-   ```sql
-   DESC USER FINPULSEAI_SVC;
-   ```
-   Check `HAS_KEYPAIR` is `true` - it's easy to accidentally re-run an old tab/statement that "succeeds" against the wrong user and silently does nothing.
-
-4. **Fill in `.env`:**
-   ```
-   SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME, from Snowflake's "Account Details" page>
+   SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME>        # Snowflake > Account details
    SNOWFLAKE_USER=FINPULSEAI_SVC
-   SNOWFLAKE_PRIVATE_KEY_PATH=/absolute/path/to/finpulseai/snowflake_rsa_key.p8
-   SNOWFLAKE_PRIVATE_KEY_PASSPHRASE=
+   SNOWFLAKE_PRIVATE_KEY_PATH=/absolute/path/to/FinPulseAI/snowflake_rsa_key.p8
    SNOWFLAKE_ROLE=ACCOUNTADMIN
    SNOWFLAKE_WAREHOUSE=FINPULSEAI_WH
    SNOWFLAKE_DATABASE=FINPULSEAI
-   SNOWFLAKE_ANALYTICS_SCHEMA=ANALYTICS
+   SNOWFLAKE_APP_ROLE=FINPULSEAI_APP_RO
    ```
-   `SNOWFLAKE_PRIVATE_KEY_PATH` is the key's location **on your machine** (used by dbt and local scripts). Inside the Airflow container, `docker-compose.yml` mounts `./snowflake_rsa_key.p8` at `/opt/airflow/snowflake_rsa_key.p8` and overrides the variable to that path, so keep the key at the repo root. Quote any value containing spaces (e.g. `SEC_EDGAR_USER_AGENT="FinPulseAI you@school.edu"`).
+   Inside the Airflow container, `docker-compose.yml` mounts the key and overrides the path, so keep the key at the repo root.
 
-5. **Sanity-check the connection** before triggering the DAG:
-   ```bash
-   docker compose exec airflow python -c "
-   import sys; sys.path.insert(0, '/opt/airflow/src')
-   from load.snowflake_loader import get_connection
-   conn = get_connection()
-   print(conn.cursor().execute('select current_database(), current_role()').fetchone())
-   "
-   ```
+### 3. Run the pipeline
 
-### 6. Build the warehouse with dbt
 ```bash
-uv sync                                    # installs dbt-snowflake
+docker compose up --build -d          # Airflow UI: http://localhost:8080 (airflow / airflow)
+```
+
+In the UI, unpause `finpulseai_ingestion` and trigger it. **Test with one company first** by setting the `tickers` parameter to `["AAPL"]`; the default runs every company. From the command line:
+
+```bash
+docker compose exec airflow airflow dags trigger finpulseai_ingestion --conf '{"tickers": ["AAPL"]}'
+```
+
+A full run takes 15–20 minutes. The last task runs dbt, so the warehouse is rebuilt automatically. **After changing `.env`, recreate the container with `docker compose up -d --force-recreate airflow`.** `docker compose restart` keeps the old environment.
+
+### 4. Build the warehouse with dbt
+
+The DAG runs dbt for you; run it by hand while developing models:
+
+```bash
 cd dbt
-uv run --env-file ../.env dbt deps         # installs dbt_utils (first time only)
-uv run --env-file ../.env dbt build        # seeds + models + tests, in dependency order
+uv run --env-file ../.env dbt deps     # first time only
+uv run --env-file ../.env dbt build    # seeds, models and tests, in dependency order
 ```
-Run dbt from inside `dbt/`; `--env-file ../.env` supplies the Snowflake connection (dbt reads it via `env_var()` in `dbt/profiles.yml`). Details in [dbt/README.md](dbt/README.md).
 
-**Everyone builds into their own schemas.** Set `SNOWFLAKE_ANALYTICS_SCHEMA=ANALYTICS_<YOURNAME>` in your `.env`; the default `dev` target then builds into `ANALYTICS_<YOURNAME>_STAGING` / `_INTERMEDIATE` / `_MARTS` / `_SEEDS`. The shared `ANALYTICS_*` schemas are production and are built only from `main` with `dbt build --target prod`. (We share one Snowflake login, so without this, whoever ran dbt last overwrote the other person's tables.)
+Each developer builds into their own schemas (`ANALYTICS_<YOURNAME>_STAGING`, `_INTERMEDIATE`, `_MARTS`, `_SEEDS`). The shared `ANALYTICS_*` schemas are production, built only from `main` with `dbt build --target prod`. See [dbt/README.md](dbt/README.md).
 
-### 7. Streamlit viewer (optional)
+### 5. Run the verdict pipeline
+
 ```bash
-uv sync
-uv run streamlit run src/view/app.py
+# Free: print the evidence bundle the agents would see (warehouse reads only)
+uv run --env-file .env python src/agents/run.py BA --evidence-only
+
+# Full run: ~35 s and ~$0.02, capped per run by AGENT_RUN_BUDGET_USD (default $0.25)
+uv run --env-file .env python src/agents/run.py BA
 ```
-Opens at http://localhost:8501.
 
-### 8. Warehouse tools over MCP (agent layer)
+Each run prints its steps as they finish, then the verdict card, and saves a record (verdict, every LLM call's tokens, cost and latency, prompt versions) to `data/runs/`.
 
-The agents read the warehouse only through six read-only tools in [src/tools/warehouse.py](src/tools/warehouse.py): `list_companies`, `get_company_snapshot`, `get_financial_history`, `get_price_history`, `search_risk_factors` and `get_recent_news`. News is context for the agents, never a source of checked numbers. The last one does semantic search over 10-K risk-factor passages: the pipeline splits each 10-K's Item 1A into ~1,200-character passages, embeds them locally (`fastembed`, `BAAI/bge-small-en-v1.5`, CPU only), and stores them as `VECTOR` columns in Snowflake, where the similarity ranking runs. [src/tools/mcp_server.py](src/tools/mcp_server.py) serves them over MCP (stdio):
+**Verdict lab:** a Streamlit page that shows each step of a run: evidence, both cases, the five Judge votes, the number check, the card, and cost. It also replays saved runs for free.
+
 ```bash
-uv run python src/tools/mcp_server.py
+uv run --env-file .env streamlit run src/view/verdict_lab.py
 ```
-To use them from an MCP client (Claude Code, Claude Desktop, an agent), register this server:
+
+### 6. Use the tools from an MCP client (optional)
+
 ```json
 { "mcpServers": { "finpulseai-warehouse": {
-    "command": "uv", "args": ["run", "python", "src/tools/mcp_server.py"],
-    "cwd": "/absolute/path/to/finpulseai" } } }
+    "command": "uv", "args": ["run", "--env-file", ".env", "python", "src/tools/mcp_server.py"],
+    "cwd": "/absolute/path/to/FinPulseAI" } } }
 ```
-It reads Snowflake settings from `.env`. Every result carries the filing it came from (`accession_no`, `filing_url`). Which columns the tools may read is the agent data contract in [docs/dimensional_model.md](docs/dimensional_model.md#agent-data-contract).
-
-For least privilege, run [src/load/create_app_role.sql](src/load/create_app_role.sql) once as `ACCOUNTADMIN`, then set `SNOWFLAKE_APP_ROLE=FINPULSEAI_APP_RO` in `.env`. The tools then connect with SELECT on the marts only.
-
-Tests (no Snowflake needed; the queries are mocked): `uv run python -m unittest discover tests`
-
-Retrieval check (live Snowflake): `uv run --env-file .env python evals/retrieval_eval.py`. It runs 11 questions with known answers, and a question passes when a relevant passage is in the top 3.
 
 ---
 
-## Data produced
+## Adding a company
 
-One full run covers 12 tickers × 5 years:
+Every company is one row in [dbt/seeds/company_reference.csv](dbt/seeds/company_reference.csv). The pipeline, dbt, the tools and the apps all read the list from there.
 
-| File | Rows per ticker | Key columns |
+1. **Add a row** with `ticker`, `display_name` (the name headlines use, e.g. `Nvidia`) and the GICS `sector`. Fill in the optional `news_*` columns only for names that are common words:
+   - `news_query` adds context to the first news search ("Target retailer");
+   - `news_quoted_name` is the name the backup searches put in quotes;
+   - `headline_names` lists the names a headline may use ("Disney" for Walt Disney);
+   - `news_exclude` drops headlines that use the name for something else ("price target").
+2. **Run the tests:** `uv run python -m unittest discover tests`. A duplicate ticker, a missing field or a broken pattern fails here.
+3. **Load it:** trigger the DAG with `{"tickers": ["NVDA"]}`. The SEC CIK is looked up automatically.
+4. **Check the run's validation warnings.** Companies tag XBRL differently, so a missing or mistagged concept may need a row in `dbt/seeds/standard_metric_map.csv` or `xbrl_fact_exclusions.csv`.
+
+Restart the Streamlit apps and the MCP server afterwards; they read the list when they start.
+
+---
+
+## Testing
+
+| What | Command | Needs |
 |---|---|---|
-| `sec_filings.csv` | ~20 (5 × 10-K + 15 × 10-Q) | `accession_no`, `form`, `filed_date`, `period_of_report`, `primary_doc_url` |
-| `xbrl_facts.csv` | ~550–800 | `concept`, `unit`, `value`, `period_start`, `period_end`, `fiscal_year`, `fiscal_period`, `accession_no`, `frame` |
-| `market_prices.csv` | ~1,255 trading days | `trade_date`, `open`, `high`, `low`, `close`, `adj_close`, `volume` |
-
-Every row also carries `source_url` and `extracted_at`.
-
-**Things to know about price data:** prices end at the last *completed* trading day. During market hours, Yahoo returns today as a half-finished day (price so far, partial volume), so the extractor skips today's row until 4:30 pm ET.
-
-**Things to know about XBRL data:**
-- **Each filing repeats earlier periods.** A 10-K also restates the previous years for comparison, and a 10-Q reports both the 3-month and the year-to-date figures ending on the same date. The unique key is therefore `(cik, taxonomy, concept, unit, period_start, period_end, accession_no)`.
-  - `period_start` is empty for balance-sheet items such as Assets, which are measured at a single point in time rather than over a period.
-  - `frame` (e.g. `CY2024Q3I`) is set only on SEC's single canonical value for each period. It's useful for de-duplicating in dbt.
-- **Companies tag the same line item differently.** Apple reports revenue as `RevenueFromContractWithCustomerExcludingAssessedTax`, while others use `Revenues`. The config includes the common aliases, and dbt will pick one per company.
-- **Some concepts are missing by design.**
-  - Target doesn't report a total `Liabilities` figure; it can be derived as Assets − Equity.
-  - Visa reports equity only as `StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest`, not plain `StockholdersEquity`.
-  - Visa has several share classes, so it doesn't report the single-class `EntityCommonStockSharesOutstanding` or `EarningsPerShareDiluted` concepts we pull.
-- **Latest Visa 10-Q (filed 2026-07-29):** SEC's companyfacts has no facts tagged with its accession number for our concepts yet. Validation should flag filings like this.
+| Unit tests (~90): tools, news, registry, agents, verifier, voting, spend cap | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked |
+| Warehouse tests (120+) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
+| Retrieval check: 11 questions with known answers | `uv run --env-file .env python evals/retrieval_eval.py` | Snowflake |
 
 ---
 
-## Next steps
+## Costs and safety
 
-The full plan (tools, retrieval, agents, evaluation, app, hardening) is tracked by phase in [docs/roadmap.md](docs/roadmap.md). The immediate items:
+- **Claude:** about $0.02 and 35 s per verdict with Claude Haiku 5.5. Every run has a spending cap; parallel calls reserve their cost before they start. Set a spend limit in the Anthropic console, and keep auto-reload off.
+- **Tavily:** 12–20 credits per daily run (1 per company, plus backup searches only when needed).
+- **Snowflake:** an X-Small warehouse that suspends after 60 s. A full development cycle has used about $12 of trial credit.
+- **Least privilege:** the agent tools refuse to run without the read-only role, and the model can never run arbitrary SQL (inputs are validated, values are bind parameters).
+- **Secrets** live only in `.env` and `snowflake_rsa_key.p8`, both gitignored. Never commit them or paste them into issues or chat.
 
-1. Run the DAG once (all 12 tickers) to load the new cash/debt concepts and the first Item 1A risk-factor text; `run_dbt` then rebuilds the warehouse. Afterwards, re-enable freshness for `raw_risk_factors` in `dbt/models/staging/_sources.yml`
-2. Merge `Data-Engineering` into `main`, then build the shared schemas from `main` with `dbt build --target prod`
-3. Passage-level filing-change detection (new / modified / removed risk disclosures) and the RAG index on `stg_risk_factors`
-4. Share-count / market-cap tolerance cross-checks in `validate/validation.py` (needs `yf.Ticker(t).info`)
-5. Decide the production schedule (e.g. daily after market close)
+---
 
-Find remaining stubs with:
-```bash
-grep -rn "TODO\|NotImplementedError" src/
+## Repository layout
+
 ```
+├── src/
+│   ├── dags/          Airflow DAG: extract → validate → load → dbt
+│   ├── extract/       SEC EDGAR, Yahoo Finance, Tavily news, company registry, risk passages
+│   ├── validate/      schema, coverage and freshness checks
+│   ├── load/          Snowflake MERGE loader, RAW table and read-only role SQL
+│   ├── tools/         read-only warehouse tools + MCP server
+│   ├── agents/        verdict pipeline: research, prompts/, graph, verifier, LLM wrapper, run records
+│   └── view/          Streamlit apps (verdict_lab.py; app.py is the older warehouse viewer)
+├── dbt/               staging → intermediate → marts, seeds (incl. the company registry), tests
+├── tests/             unit tests (no credentials needed)
+├── evals/             retrieval evaluation
+├── docs/              design docs and roadmap
+├── Dockerfile, docker-compose.yml
+└── pyproject.toml, uv.lock
+```
+
+---
+
+## Contributing
+
+- Branch from `main`, one branch per piece of work. Merge by pull request, reviewed by a teammate.
+- Tests pass and the relevant doc is updated in the same PR.
+- Build dbt into your own schemas; never into the shared `ANALYTICS_*` ones from a branch.
+- Prompts are versioned files in `src/agents/prompts/`. Change the `version` line when you change a prompt, so run records show which version produced a verdict.
+
+## Documentation
+
+| Doc | What's in it |
+|---|---|
+| [docs/project_walkthrough.md](docs/project_walkthrough.md) | The whole pipeline, for newcomers |
+| [docs/dimensional_model.md](docs/dimensional_model.md) | Star-schema design and the agent data contract |
+| [dbt/README.md](dbt/README.md), [docs/dbt_deep_dive.md](docs/dbt_deep_dive.md) | The warehouse layer, file by file |
+| [docs/data_notes.md](docs/data_notes.md) | Quirks of SEC XBRL and price data |
+| [docs/roadmap.md](docs/roadmap.md) | Plan, decisions and remaining work |
+
+## Known limitations
+
+- **12 companies.** Adding one is a row in the registry plus a DAG run.
+- **Intel has no risk-factor text:** its 10-K layout doesn't match the Item 1A parser.
+- **Data is as fresh as the last DAG run.** Prices end at the last complete trading day; filings arrive quarterly.
+- **News is context, not fact.** Figures on a verdict card are checked against filings; news is quoted and attributed.
+- **Not investment advice.**

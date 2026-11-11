@@ -19,9 +19,12 @@ models:
       - name: ticker
         data_tests:
           - not_null
-          - accepted_values:
+          # Any company in the registry (seeds/company_reference.csv), so adding
+          # a company is one row there, not an edit to every test.
+          - relationships:
               arguments:
-                values: [AAPL, MSFT, COST, V, BA, DIS, PTON, CCL, CVNA, INTC, W, TGT]
+                to: ref('company_reference')
+                field: ticker
       - name: risk_text
         description: Item 1A section text extracted from the 10-K's primary HTML document.
         data_tests:

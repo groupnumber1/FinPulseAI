@@ -47,6 +47,15 @@ def extract_prices(ticker: str, lookback_days: int) -> list[dict]:
     if history is None or history.empty:
         raise RuntimeError(f"No price data from yfinance for {ticker} since {start}")
 
+    # Yahoo sometimes returns a bar with no price or volume (a trading halt, a
+    # bad tick). int(NaN) would fail the whole task for every ticker, so drop
+    # such bars and say so.
+    incomplete = history[history[["Close", "Adj Close", "Volume"]].isna().any(axis=1)]
+    if len(incomplete):
+        logger.warning("%s: dropping %d bar(s) with no price or volume: %s", ticker, len(incomplete),
+                       ", ".join(str(d.date()) for d in incomplete.index[:5]))
+        history = history.drop(incomplete.index)
+
     cutoff = _last_complete_trade_date()
     partial = history[history.index.date > cutoff]
     if len(partial):
