@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from agents.schemas import Case, EvidenceBundle, EvidenceItem, JudgeVerdict
-from agents.verifier import PERCENT_FIELDS, RATIO_FIELDS
+from agents.verifier import format_value  # one format for evidence and check errors
 
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
 _VERSION = re.compile(r"<!--\s*version:\s*(\S+)\s*-->\s*")
@@ -29,24 +29,6 @@ def load(name: str) -> tuple[str, str]:
 
 def versions() -> dict[str, str]:
     return {p.stem: load(p.stem)[1] for p in sorted(PROMPT_DIR.glob("*.md"))}
-
-
-def _money(v: float) -> str:
-    sign, a = ("-" if v < 0 else ""), abs(v)
-    for limit, suffix in ((1e12, "T"), (1e9, "B"), (1e6, "M")):
-        if a >= limit:
-            return f"{sign}${a / limit:,.2f}{suffix}"
-    return f"{sign}${a:,.2f}"
-
-
-def format_value(field: str, value: float | None) -> str:
-    if value is None:
-        return "unknown"
-    if field in PERCENT_FIELDS:
-        return f"{value * 100:.2f}%"
-    if field in RATIO_FIELDS:
-        return f"{value:.2f}"
-    return _money(value)
 
 
 def _item(item: EvidenceItem) -> str:

@@ -37,19 +37,36 @@ def cost_usd(usage: dict) -> float:
 
 
 class Spend:
-    """Running cost of one pipeline run; stops the run past the cap."""
+    """Running cost of one pipeline run, and the record of every paid call.
+
+    Each call reserves RESERVE_PER_CALL_USD before it starts, under a lock, so
+    calls made in parallel (the five Judge samples) can't all pass the cap
+    check before any of them is paid for. The reservation is replaced by the
+    real cost when the call returns. Every paid call is recorded here even if
+    the run fails later, so the saved cost is always the true one."""
+
+    RESERVE_PER_CALL_USD = 0.01   # a Judge call costs ~$0.003; leaves room
 
     def __init__(self, cap_usd: float = RUN_BUDGET_USD):
-        self.cap_usd, self.total_usd = cap_usd, 0.0
+        self.cap_usd, self.total_usd, self.reserved_usd = cap_usd, 0.0, 0.0
+        self.records: list[dict] = []
         self._lock = threading.Lock()
 
-    def check(self) -> None:
-        if self.total_usd >= self.cap_usd:
-            raise BudgetExceeded(f"run spent ${self.total_usd:.4f}, cap is ${self.cap_usd:.2f}")
-
-    def add(self, usd: float) -> None:
+    def reserve(self) -> None:
         with self._lock:
-            self.total_usd += usd
+            if self.total_usd + self.reserved_usd + self.RESERVE_PER_CALL_USD > self.cap_usd:
+                raise BudgetExceeded(f"run spent ${self.total_usd:.4f} (+${self.reserved_usd:.2f} in "
+                                     f"flight), cap is ${self.cap_usd:.2f}")
+            self.reserved_usd += self.RESERVE_PER_CALL_USD
+
+    def settle(self, record: dict | None) -> None:
+        """Release a reservation; `record` is the paid call, or None if no
+        answer came back (nothing to pay)."""
+        with self._lock:
+            self.reserved_usd -= self.RESERVE_PER_CALL_USD
+            if record is not None:
+                self.total_usd += record["cost_usd"]
+                self.records.append(record)
 
 
 class LLM(Protocol):
@@ -78,9 +95,24 @@ class AnthropicLLM:
         return self._client
 
     def structured(self, *, role, system, evidence, task, schema, effort):
-        self.spend.check()
+        self.spend.reserve()
         started = time.monotonic()
-        resp = self._get_client().messages.parse(
+        try:
+            resp = self._call(system, evidence, task, schema, effort)
+        except Exception:
+            self.spend.settle(None)
+            raise
+        usage = resp.usage.model_dump()
+        record = {"role": role, "model": MODEL, "effort": effort, "stop_reason": resp.stop_reason,
+                  "latency_s": round(time.monotonic() - started, 2), "usage": usage,
+                  "cost_usd": cost_usd(usage)}
+        self.spend.settle(record)         # paid for, even if the answer is unusable
+        if resp.stop_reason != "end_turn" or resp.parsed_output is None:
+            raise LLMError(f"{role}: no valid answer (stop_reason={resp.stop_reason})")
+        return resp.parsed_output, record
+
+    def _call(self, system, evidence, task, schema, effort):
+        return self._get_client().messages.parse(
             model=MODEL,
             max_tokens=MAX_TOKENS,
             system=system,
@@ -92,11 +124,3 @@ class AnthropicLLM:
             output_format=schema,
             output_config={"effort": effort},
         )
-        usage = resp.usage.model_dump()
-        record = {"role": role, "model": MODEL, "effort": effort, "stop_reason": resp.stop_reason,
-                  "latency_s": round(time.monotonic() - started, 2), "usage": usage,
-                  "cost_usd": cost_usd(usage)}
-        self.spend.add(record["cost_usd"])
-        if resp.stop_reason != "end_turn" or resp.parsed_output is None:
-            raise LLMError(f"{role}: no valid answer (stop_reason={resp.stop_reason})")
-        return resp.parsed_output, record

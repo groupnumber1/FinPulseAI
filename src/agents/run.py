@@ -60,9 +60,10 @@ def main() -> int:
     from agents.llm import AnthropicLLM, Spend
     from agents.runlog import Run
 
-    run = Run(args.ticker)
+    spend = Spend()
+    run = Run(args.ticker, spend)
     try:
-        for node, update in stream(args.ticker, AnthropicLLM(Spend())):
+        for node, update in stream(args.ticker, AnthropicLLM(spend)):
             run.add(node, update)
             print("✓ " + describe(node, update), flush=True)
     except Exception as e:  # saved either way, so a failed run can be inspected

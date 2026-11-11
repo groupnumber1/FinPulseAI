@@ -162,17 +162,18 @@ if mode.startswith("Replay"):
         pick = st.sidebar.selectbox("Saved run", runs, format_func=lambda p: p.stem.replace("_", " "))
         show_run(json.loads(pick.read_text()))
 else:
-    ticker = st.sidebar.selectbox("Company", TICKERS, index=TICKERS.index("BA"))
+    ticker = st.sidebar.selectbox("Company", TICKERS, index=TICKERS.index("BA") if "BA" in TICKERS else 0)
     # \$: a bare "$...$" pair renders as LaTeX in Streamlit markdown.
     st.sidebar.caption(f"About \\$0.01-0.03 per run; stops at \\${RUN_BUDGET_USD:.2f}.")
     if st.sidebar.button(f"Run {ticker} live", type="primary"):
         from agents.graph import stream
         from agents.llm import AnthropicLLM, Spend
 
-        run = runlog.Run(ticker)
+        spend = Spend()
+        run = runlog.Run(ticker, spend)
         with st.status(f"Analyzing {ticker}…", expanded=True) as status:
             try:
-                for node, update in stream(ticker, AnthropicLLM(Spend())):
+                for node, update in stream(ticker, AnthropicLLM(spend)):
                     run.add(node, update)
                     st.write("✓ " + describe(node, update))
                 status.update(label=f"{ticker} done · ${run.cost_usd:.4f}", state="complete")

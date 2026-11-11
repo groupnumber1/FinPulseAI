@@ -8,8 +8,9 @@ Two rules, applied to every point and to the summary:
 2. Every number in the prose must be one of the point's Figures (the summary
    may use any figure on the card), so a number can't slip in unlisted.
 
-Years, quarters ("Q3", "FY2026"), form names ("10-K") and evidence ids ("F1")
-aren't figures and are skipped. Figures are compared with their sign; prose
+Years, quarters ("Q3", "FY2026"), dates ("2026-11-03", "Nov. 2"), form names
+("10-K") and evidence ids ("F1") aren't figures and are skipped. Caveats are
+checked like prose: they're on the card too. Figures are compared with their sign; prose
 numbers by size only ("fell 0.5%" for -0.5% is fine). Wording like
 "grew" vs "fell" is not checked.
 """
@@ -26,9 +27,19 @@ RELATIVE_SLACK = 0.001   # rounding in our own formatting
 
 _NUMBER = re.compile(
     r"(?<![A-Za-z0-9.])(?P<sign>[-−+])?(?P<cur>\$)?(?P<num>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dec>\d+))?"
-    r"\s?(?P<suffix>%|x\b|trillion\b|billion\b|million\b|thousand\b|bn\b|mn\b|[TBMK]\b)?"
+    # Case-insensitive: "$24.2b" and "$24.2Bn" are $24.2 billion, not $24.
+    r"\s?(?P<suffix>%|(?i:x|trillion|billion|million|thousand|bn|mn|[tbmk])\b)?"
     r"(?![A-Za-z0-9])(?!-[KQ])",
 )
+# Dates are blanked out before numbers are read: "2026-11-03" isn't 11 and 3.
+_DATE = re.compile(
+    r"\b\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?\b"
+    r"|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+\d{4})?"
+)
+
+
+def _without_dates(text: str) -> str:
+    return _DATE.sub(lambda m: " " * len(m.group(0)), text or "")
 
 
 class Parsed:
@@ -53,7 +64,7 @@ class Parsed:
 
 def numbers_in(text: str) -> list[Parsed]:
     """Numbers in prose, skipping years, quarters, form names and ids."""
-    return [p for p in map(Parsed, _NUMBER.finditer(text or "")) if not p.year_like]
+    return [p for p in map(Parsed, _NUMBER.finditer(_without_dates(text))) if not p.year_like]
 
 
 def _close(written: float, half_unit: float, expected: float) -> bool:
@@ -84,21 +95,32 @@ def _check_figure(fig: Figure, bundle: EvidenceBundle) -> str | None:
     else:
         ok = not w.percent and _close(w.value, w.half_unit, expected)
     return None if ok else (f"{fig.as_written!r} does not match {item.id}.{fig.field} "
-                            f"= {_display(fig.field, expected)}")
+                            f"= {format_value(fig.field, expected)}")
 
 
-def _display(field: str, value: float) -> str:
+def _money(v: float) -> str:
+    sign, a = ("-" if v < 0 else ""), abs(v)
+    for limit, suffix in ((1e12, "T"), (1e9, "B"), (1e6, "M")):
+        if a >= limit:
+            return f"{sign}${a / limit:,.2f}{suffix}"
+    return f"{sign}${a:,.2f}"
+
+
+def format_value(field: str, value: float | None) -> str:
+    """How a value is shown to the LLM, in the evidence and in check errors alike."""
+    if value is None:
+        return "unknown"
     if field in PERCENT_FIELDS:
         return f"{value * 100:.2f}%"
     if field in RATIO_FIELDS:
         return f"{value:.2f}"
-    return f"{value:,.2f}"
+    return _money(value)
 
 
 def _unlisted(text: str, figures: list[Figure]) -> list[str]:
     allowed = [n for f in figures for n in numbers_in(f.as_written)]
     return [f"the number {m.group(0).strip()!r} is not listed in figures"
-            for m, n in ((m, Parsed(m)) for m in _NUMBER.finditer(text or ""))
+            for m, n in ((m, Parsed(m)) for m in _NUMBER.finditer(_without_dates(text)))
             if not n.year_like and not any(
                 n.percent == a.percent and _close(n.magnitude, max(n.half_unit, a.half_unit), a.magnitude)
                 for a in allowed)]
@@ -123,4 +145,6 @@ def verify(verdict: JudgeVerdict, bundle: EvidenceBundle) -> list[str]:
     card_figures = [f for _, points in sections for p in points for f in p.figures]
     errors += [f"summary: {err}" for err in _unlisted(verdict.summary, card_figures)]
     errors += [f"headline: {err}" for err in _unlisted(verdict.headline, card_figures)]
+    for n, caveat in enumerate(verdict.caveats, start=1):
+        errors += [f"caveat {n}: {err}" for err in _unlisted(caveat, card_figures)]
     return errors

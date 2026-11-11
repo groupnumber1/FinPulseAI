@@ -12,21 +12,29 @@ RUNS_DIR = DATA_DIR / "runs"
 
 
 class Run:
-    """Collects the updates streamed by agents.graph.stream()."""
+    """Collects the updates streamed by agents.graph.stream(). Pass the run's
+    Spend: its records include calls whose step failed afterwards (a Judge
+    sample that errors loses its siblings' updates), so cost is never
+    under-reported."""
 
-    def __init__(self, ticker: str):
+    def __init__(self, ticker: str, spend=None):
         self.ticker = ticker.upper()
         self.started = datetime.now(timezone.utc)
+        self.spend = spend
         self.state: dict = {}
-        self.calls: list[dict] = []
+        self._calls: list[dict] = []
         self.revisions: list[list[str]] = []   # the problems sent back each time
         self.error: str | None = None
 
     def add(self, node: str, update: dict) -> None:
-        self.calls += update.get("calls", [])
+        self._calls += update.get("calls", [])
         if node in ("judge", "revise") and update.get("errors"):
             self.revisions.append(update["errors"])
         self.state.update({k: v for k, v in update.items() if k != "calls"})
+
+    @property
+    def calls(self) -> list[dict]:
+        return list(self.spend.records) if self.spend is not None else self._calls
 
     @property
     def cost_usd(self) -> float:
@@ -60,4 +68,7 @@ class Run:
 
 
 def saved_runs() -> list[Path]:
-    return sorted(RUNS_DIR.glob("*.json"), reverse=True) if RUNS_DIR.exists() else []
+    """Newest first (by file time; names start with the ticker, not the time)."""
+    if not RUNS_DIR.exists():
+        return []
+    return sorted(RUNS_DIR.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)

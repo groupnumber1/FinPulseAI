@@ -198,6 +198,26 @@ class Search(unittest.TestCase):
         self._run([], [], [])
         self.assertEqual(self.exact, [False, True, True])
 
+    def test_a_failed_backup_keeps_the_stories_already_found(self):
+        two = [_result(f"Carvana {t} update", f"https://reuters.com/{t}") for t in ("sales", "debt")]
+        replies = [mock.Mock(status_code=200, json=mock.Mock(return_value={"results": two})),
+                   mock.Mock(status_code=432, text="plan limit")]
+        with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "tvly-test"}), \
+                mock.patch("extract.news.requests.post", side_effect=replies):
+            rows = news.extract_news("CVNA")
+        self.assertEqual(len(rows), 2)
+
+    def test_each_story_is_embedded_once_across_searches(self):
+        three = [_result(f"Carvana {t} update", f"https://reuters.com/{t}") for t in ("sales", "debt", "ceo")]
+        replies = [mock.Mock(status_code=200, json=mock.Mock(return_value={"results": three[:2]})),
+                   mock.Mock(status_code=200, json=mock.Mock(return_value={"results": three}))]
+        embedded = []
+        with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "tvly-test"}), \
+                mock.patch("extract.news.requests.post", side_effect=replies), \
+                mock.patch("extract.news.embed_texts", side_effect=lambda t: embedded.extend(t) or _word_vectors(t)):
+            news.extract_news("CVNA")
+        self.assertEqual(len(embedded), len(set(embedded)))
+
     def test_stops_after_the_backups_and_warns(self):
         with self.assertLogs("extract.news", level="WARNING") as logs:
             rows, asked = self._run([], [], [])

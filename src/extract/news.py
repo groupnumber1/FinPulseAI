@@ -187,20 +187,29 @@ def _candidates(ticker: str, results: list[dict]) -> list[dict]:
     return out
 
 
-def build_news_rows(ticker: str, results: list[dict]) -> list[dict]:
+def build_news_rows(ticker: str, results: list[dict], embed_cache: dict | None = None) -> list[dict]:
     """Tavily results (best match first) -> at most STORIES_KEPT rows, one per
     story about the company. Results without a URL, title or publish date,
     filler, and headlines not about the company are dropped; a story is
     skipped when its headline shares most words with, or its headline +
-    snippet means nearly the same as, one already kept."""
+    snippet means nearly the same as, one already kept. `embed_cache` (text ->
+    vector) lets repeated calls over a growing pool embed each story once."""
     candidates = _candidates(ticker, results)
     if not candidates:
         return []
-    vectors = embed_texts([f"{c['title']}. {c['snippet']}"[:SIMILARITY_TEXT_CHARS] for c in candidates])
+    texts = [f"{c['title']}. {c['snippet']}"[:SIMILARITY_TEXT_CHARS] for c in candidates]
+    if len(candidates) == 1:
+        vectors = [None]                # nothing to compare: skip the model
+    else:
+        cache = embed_cache if embed_cache is not None else {}
+        new = [t for t in dict.fromkeys(texts) if t not in cache]
+        cache.update(zip(new, embed_texts(new)) if new else [])
+        vectors = [cache[t] for t in texts]
     rows, kept = [], []                 # kept: (headline words, vector) per row
     for c, vec in zip(candidates, vectors):
         words = _headline_words(c["title"], ticker)
-        if any(_is_same_story(words, w) or _dot(vec, v) >= SAME_STORY_SIMILARITY for w, v in kept):
+        if any(_is_same_story(words, w) or (vec is not None and _dot(vec, v) >= SAME_STORY_SIMILARITY)
+               for w, v in kept):
             continue
         kept.append((words, vec))
         rows.append(with_provenance({
@@ -227,10 +236,18 @@ def extract_news(ticker: str) -> list[dict]:
     then backup searches, one credit each, until MIN_STORIES stories or none
     are left. Results of every search so far are pooled, best first."""
     ticker = ticker.upper()
-    pooled, rows = [], []
+    pooled, rows, embeddings = [], [], {}
     for n, query in enumerate(queries(ticker), start=1):
-        pooled += [{**r, "_query": query} for r in _search(query, exact_match=n > 1)]
-        rows = build_news_rows(ticker, pooled)
+        try:
+            found = _search(query, exact_match=n > 1)
+        except (NewsRequestError, requests.RequestException) as e:
+            if n == 1:
+                raise                   # the main search failed: the DAG logs this ticker
+            # A backup is optional: keep the stories found so far.
+            logger.warning("%s: backup search %r failed (%s); keeping %d stories", ticker, query, e, len(rows))
+            break
+        pooled += [{**r, "_query": query} for r in found]
+        rows = build_news_rows(ticker, pooled, embeddings)
         if len(rows) >= MIN_STORIES:
             break
     if rows:

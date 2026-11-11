@@ -91,6 +91,22 @@ class Verifier(unittest.TestCase):
         self.assertTrue(self.check(point("Net income grew 5%.", fig("F1", "net_income_growth_yoy", "5%"))))
         self.assertTrue(self.check(Point(text="Fine.", evidence_ids=["R7"], figures=[])))
 
+    def test_lowercase_and_spelled_suffixes(self):
+        for written in ("$24.2b", "$24.2Bn", "$24.19 billion"):
+            self.assertEqual(self.check(point(f"Revenue was {written}.", fig("F1", "revenue", written))), [], written)
+
+    def test_dates_are_not_figures(self):
+        text = "As of 2026-11-03 (filed Nov. 5, 2026), revenue was $24.2B."
+        self.assertEqual(self.check(point(text, fig("F1", "revenue", "$24.2B"))), [])
+
+    def test_caveats_are_checked_too(self):
+        ok = verdict()
+        ok.caveats = ["Prices as of 2026-11-03; figures from the 10-Q filed Nov. 5, 2026."]
+        self.assertEqual(verifier.verify(ok, EVIDENCE), [])
+        bad = verdict()
+        bad.caveats = ["Debt of $45B matures in 2027."]   # a number from memory
+        self.assertTrue(any(e.startswith("caveat 1") for e in verifier.verify(bad, EVIDENCE)))
+
     def test_summary_may_use_any_figure_on_the_card(self):
         self.assertEqual(verifier.verify(verdict(summary="Revenue hit $24.2B, but net margin was -0.48%."),
                                          EVIDENCE), [])
@@ -201,10 +217,38 @@ class Costs(unittest.TestCase):
         self.assertEqual(sent[0]["output_config"], {"effort": "low"})
 
     def test_spend_cap_stops_the_run(self):
-        spend = Spend(cap_usd=0.01)
-        spend.add(0.012)
+        spend = Spend(cap_usd=0.05)
+        spend.reserve()
+        spend.settle({"cost_usd": 0.045})
         with self.assertRaises(BudgetExceeded):
-            spend.check()
+            spend.reserve()
+
+    def test_parallel_calls_cannot_all_slip_past_the_cap(self):
+        spend = Spend(cap_usd=0.03)          # room for 3 reservations of $0.01
+        for _ in range(3):
+            spend.reserve()
+        with self.assertRaises(BudgetExceeded):
+            spend.reserve()                  # the 4th in-flight call is refused
+
+    def test_a_paid_call_is_recorded_even_when_its_answer_is_unusable(self):
+        from agents.llm import AnthropicLLM, LLMError
+        answers = iter([("end_turn", Case(points=GOOD_POINTS)), ("max_tokens", None)])
+
+        class FakeMessages:
+            def parse(self, **kwargs):
+                stop, parsed = next(answers)
+                usage = mock.Mock(model_dump=mock.Mock(return_value={"input_tokens": 1000, "output_tokens": 1000}))
+                return mock.Mock(usage=usage, stop_reason=stop, parsed_output=parsed)
+
+        spend = Spend()
+        llm = AnthropicLLM(spend, client=mock.Mock(messages=FakeMessages()))
+        args = dict(system="s", evidence="e", task="t", schema=Case, effort="low")
+        llm.structured(role="bull", **args)
+        with self.assertRaises(LLMError):
+            llm.structured(role="judge#1", **args)
+        self.assertEqual([r["role"] for r in spend.records], ["bull", "judge#1"])
+        self.assertAlmostEqual(spend.total_usd, 2 * cost_usd({"input_tokens": 1000, "output_tokens": 1000}))
+        self.assertAlmostEqual(spend.reserved_usd, 0)
 
 
 class Prompts(unittest.TestCase):
@@ -224,7 +268,8 @@ class Research(unittest.TestCase):
         snapshot = {"ticker": "INTC", "display_name": "Intel", "has_newer_filing_without_data": False}
         quarter = {"fiscal_label": "FY2026 Q3", "form": "10-Q", "filing_url": "https://sec.gov/q3",
                    "period_end_date": "2026-09-30", "revenue": 1.0}
-        prices = [{"trade_date": "2025-11-01", "adj_close_price": 20.0},
+        prices = [{"trade_date": "2025-10-31", "adj_close_price": None},   # skipped, label too
+                  {"trade_date": "2025-11-01", "adj_close_price": 20.0},
                   {"trade_date": "2026-11-01", "adj_close_price": 25.0}]
         with mock.patch.multiple(research.warehouse,
                                  get_company_snapshot=mock.Mock(return_value=snapshot),
@@ -235,6 +280,7 @@ class Research(unittest.TestCase):
             bundle = EvidenceBundle(**research.gather("intc"))
         self.assertEqual([i.id for i in bundle.items], ["F1", "F2", "P1"])
         self.assertAlmostEqual(bundle.get("P1").values["return_1y"], 0.25)
+        self.assertIn("2025-11-01 to 2026-11-01", bundle.get("P1").label)
         self.assertTrue(any("risk-factor" in n for n in bundle.notes))
         self.assertTrue(any("news" in n for n in bundle.notes))
 

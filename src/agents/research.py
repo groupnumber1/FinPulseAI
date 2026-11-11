@@ -45,8 +45,10 @@ def _financial_items(ticker: str) -> list[dict]:
 
 
 def _price_item(ticker: str) -> dict | None:
-    prices = warehouse.get_price_history(ticker, PRICE_DAYS)
-    closes = [p["adj_close_price"] for p in prices if p["adj_close_price"] is not None]
+    # Rows without a close are skipped before anything is read, so the label's
+    # dates are the dates of the closes the values come from.
+    prices = [p for p in warehouse.get_price_history(ticker, PRICE_DAYS) if p["adj_close_price"] is not None]
+    closes = [p["adj_close_price"] for p in prices]
     if len(closes) < 2:
         return None
     return {
