@@ -24,3 +24,9 @@ sources:
           10-K Item 1A text split into passages and embedded locally
           (src/extract/risk_passages.py), one row per passage; the embedding
           is JSON text, cast to VECTOR in staging.
+      - name: raw_news
+        description: >
+          Recent news per company from the Tavily search API
+          (src/extract/news.py), one row per story per ticker: headline,
+          snippet, outlet, URL and publish date. Context for the agents, never
+          a source of checked numbers.

@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: stg_news
+    description: >
+      Recent news per company from Tavily, limited to established outlets and
+      de-duplicated so several outlets' copies of one story count once. Feeds
+      fct_company_news, which the get_recent_news tool queries.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ticker, url]
+
+    columns:
+      - name: ticker
+        data_tests:
+          - not_null
+      - name: url
+        data_tests:
+          - not_null
+      - name: title
+        data_tests:
+          - not_null
+      - name: news_source
+        description: The outlet's domain, e.g. reuters.com.
+        data_tests:
+          - not_null
+      - name: published_at
+        data_tests:
+          - not_null
