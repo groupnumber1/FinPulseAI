@@ -16,7 +16,8 @@ MODEL = os.getenv("LLM_MODEL") or "claude-haiku-5-5"
 MAX_TOKENS = 16000          # never cut an answer off (2,000 truncated some in the experiment)
 # USD per million tokens, Claude Haiku 5.5, prompts up to 100K tokens.
 PRICE_PER_MTOK = {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125}
-RUN_BUDGET_USD = float(os.getenv("AGENT_RUN_BUDGET_USD", "0.25"))
+# An empty value (e.g. copied from a template) means the default, not a crash.
+RUN_BUDGET_USD = float(os.getenv("AGENT_RUN_BUDGET_USD") or "0.25")
 
 
 class LLMError(RuntimeError):
