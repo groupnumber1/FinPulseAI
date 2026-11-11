@@ -82,7 +82,7 @@ The dashed box is not built yet.
 |---|---|---|---|
 | 1a | `extract_sec` | Looks up each ticker's CIK, pulls 10-K / 10-Q filing metadata (last 5 years), flattens XBRL facts for the concepts the ratios need, and extracts each 10-K's Item 1A risk-factor text | ✅ Done. Risk factors work for 11 of 12 tickers; Intel's 10-K layout is a documented gap |
 | 1b | `extract_market` | Pulls 5 years of daily open / high / low / close / adj close / volume from yfinance. Runs in parallel with 1a | ✅ Done |
-| 1c | `extract_news` | One Tavily news search per company (last 7 days, 15 established outlets, 1 credit each); keeps up to 5 stories whose headline names the company, one per story. Needs `TAVILY_API_KEY` in `.env`; without it the task skips news, and a failed search never blocks the filings | ✅ Done |
+| 1c | `extract_news` | One Tavily news search per company (last 7 days, 15 established outlets, 1 credit each), plus up to two backup searches when fewer than 3 stories survive the filters; keeps up to 5 stories whose headline names the company, one per story, and logs a warning when a company gets none. Needs `TAVILY_API_KEY` in `.env`; without it the task skips news, and a failed search never blocks the filings | ✅ Done |
 | 2 | `validate_and_cross_check` | Schema, coverage and freshness checks, plus a cross-check between the SEC and market data per ticker | ✅ Done (the share-count / market-cap tolerance checks are still TODO) |
 | 3 | `load_to_snowflake` | MERGEs (upserts) the CSVs into the RAW tables, so re-runs never duplicate rows | ✅ Done and verified against a live Snowflake account - needs key-pair auth set up (see **Snowflake setup** below) and the `SNOWFLAKE_*` values in `.env` |
 | 4 | `run_dbt` | Runs `dbt deps` + `dbt build --target $DBT_TARGET` (default `dev`, i.e. your personal schemas), which rebuilds staging → intermediate → marts and runs every test | ✅ Done |
@@ -154,6 +154,7 @@ docker compose up --build -d
 ```
 - UI: http://localhost:8080. Log in with `airflow` / `airflow` (change via `AIRFLOW_ADMIN_USER` / `AIRFLOW_ADMIN_PASSWORD` in `.env`).
 - Stop: `docker compose down`. Logs: `docker compose logs -f airflow`.
+- **Changed `.env`?** Run `docker compose up -d --force-recreate airflow`. A container keeps the environment it was created with, so `docker compose restart` does not pick up new values (a key added later, such as `TAVILY_API_KEY`, stays unset and the DAG skips news).
 
 ### 4. Run the pipeline
 
