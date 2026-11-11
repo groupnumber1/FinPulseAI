@@ -17,17 +17,20 @@ flowchart LR
     subgraph Sources
         SEC["SEC EDGAR API<br/>company_tickers · submissions · companyfacts"]
         YF["Yahoo Finance<br/>(yfinance)"]
+        TV["Tavily news search"]
     end
 
     subgraph Airflow["Airflow DAG: finpulseai_ingestion"]
         direction LR
         ES["extract_sec<br/>filings + XBRL facts<br/>+ 10-K risk factors"]
         EM["extract_market<br/>daily OHLCV"]
+        EN["extract_news<br/>recent stories"]
         VAL["validate_and_cross_check"]
         LOAD["load_to_snowflake<br/>(MERGE)"]
         DBT["run_dbt<br/>(dbt deps + dbt build)"]
         ES --> VAL
         EM --> VAL
+        EN --> VAL
         VAL --> LOAD
         LOAD --> DBT
     end
@@ -37,6 +40,7 @@ flowchart LR
         CSV2[xbrl_facts.csv]
         CSV4[risk_factors.csv]
         CSV3[market_prices.csv]
+        CSV5[news.csv]
     end
 
     subgraph Snowflake["Snowflake"]
@@ -45,6 +49,7 @@ flowchart LR
             T2[RAW_XBRL_FACTS]
             T3[RAW_RISK_FACTORS]
             T4[RAW_MARKET_PRICES]
+            T5[RAW_NEWS]
         end
         subgraph DBTL["dbt: staging → intermediate → marts"]
             STAR["Star schema<br/>dim_company · dim_date<br/>fct_company_financials · fct_daily_price"]
@@ -56,11 +61,13 @@ flowchart LR
     SEC -- "User-Agent header<br/>≤ 8 req/s, retries" --> ES
     YF --> EM
     ES --> CSV1 & CSV2 & CSV4
+    TV --> EN
     EM --> CSV3
-    CSV1 & CSV2 & CSV3 & CSV4 -.-> VAL
-    LOAD --> T1 & T2 & T3 & T4
+    EN --> CSV5
+    CSV1 & CSV2 & CSV3 & CSV4 & CSV5 -.-> VAL
+    LOAD --> T1 & T2 & T3 & T4 & T5
     DBT -.-> DBTL
-    T1 & T2 & T3 & T4 --> STAR
+    T1 & T2 & T3 & T4 & T5 --> STAR
     OBT --> NEXT["Next: MCP tools → agents → API → UI<br/>(docs/roadmap.md)"]
 
     classDef todo stroke-dasharray: 5 5;
@@ -75,6 +82,7 @@ The dashed box is not built yet.
 |---|---|---|---|
 | 1a | `extract_sec` | Looks up each ticker's CIK, pulls 10-K / 10-Q filing metadata (last 5 years), flattens XBRL facts for the concepts the ratios need, and extracts each 10-K's Item 1A risk-factor text | ✅ Done. Risk factors work for 11 of 12 tickers; Intel's 10-K layout is a documented gap |
 | 1b | `extract_market` | Pulls 5 years of daily open / high / low / close / adj close / volume from yfinance. Runs in parallel with 1a | ✅ Done |
+| 1c | `extract_news` | One Tavily news search per company (last 7 days, 15 established outlets, 1 credit each); keeps up to 5 stories whose headline names the company, one per story. Needs `TAVILY_API_KEY` in `.env`; without it the task skips news, and a failed search never blocks the filings | ✅ Done |
 | 2 | `validate_and_cross_check` | Schema, coverage and freshness checks, plus a cross-check between the SEC and market data per ticker | ✅ Done (the share-count / market-cap tolerance checks are still TODO) |
 | 3 | `load_to_snowflake` | MERGEs (upserts) the CSVs into the RAW tables, so re-runs never duplicate rows | ✅ Done and verified against a live Snowflake account - needs key-pair auth set up (see **Snowflake setup** below) and the `SNOWFLAKE_*` values in `.env` |
 | 4 | `run_dbt` | Runs `dbt deps` + `dbt build --target $DBT_TARGET` (default `dev`, i.e. your personal schemas), which rebuilds staging → intermediate → marts and runs every test | ✅ Done |
@@ -136,7 +144,7 @@ SEC_EDGAR_USER_AGENT=FinPulseAI your.name@northeastern.edu
 AIRFLOW_POSTGRES_USER=airflow
 AIRFLOW_POSTGRES_PASSWORD=any-local-password
 ```
-SEC requires the User-Agent to identify you with an email, and blocks requests without one. Never commit `.env`.
+SEC requires the User-Agent to identify you with an email, and blocks requests without one. For news, also set `TAVILY_API_KEY` (a free key from app.tavily.com; keep pay-as-you-go off). Never commit `.env`.
 
 For the load step, see **Snowflake setup** below before filling in the `SNOWFLAKE_*` values - auth is key-pair, not a password.
 
@@ -246,7 +254,7 @@ Opens at http://localhost:8501.
 
 ### 8. Warehouse tools over MCP (agent layer)
 
-The agents read the warehouse only through five read-only tools in [src/tools/warehouse.py](src/tools/warehouse.py): `list_companies`, `get_company_snapshot`, `get_financial_history`, `get_price_history` and `search_risk_factors`. The last one does semantic search over 10-K risk-factor passages: the pipeline splits each 10-K's Item 1A into ~1,200-character passages, embeds them locally (`fastembed`, `BAAI/bge-small-en-v1.5`, CPU only), and stores them as `VECTOR` columns in Snowflake, where the similarity ranking runs. [src/tools/mcp_server.py](src/tools/mcp_server.py) serves them over MCP (stdio):
+The agents read the warehouse only through six read-only tools in [src/tools/warehouse.py](src/tools/warehouse.py): `list_companies`, `get_company_snapshot`, `get_financial_history`, `get_price_history`, `search_risk_factors` and `get_recent_news`. News is context for the agents, never a source of checked numbers. The last one does semantic search over 10-K risk-factor passages: the pipeline splits each 10-K's Item 1A into ~1,200-character passages, embeds them locally (`fastembed`, `BAAI/bge-small-en-v1.5`, CPU only), and stores them as `VECTOR` columns in Snowflake, where the similarity ranking runs. [src/tools/mcp_server.py](src/tools/mcp_server.py) serves them over MCP (stdio):
 ```bash
 uv run python src/tools/mcp_server.py
 ```
