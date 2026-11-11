@@ -57,6 +57,21 @@ class QueryShape(unittest.TestCase):
                 warehouse.get_company_snapshot("AAPL")
 
 
+class RecentNews(unittest.TestCase):
+    def test_bounds_and_parameters(self):
+        with mock.patch.object(warehouse, "_query", return_value=[]) as query:
+            warehouse.get_recent_news("ba", days=3, limit=5)
+        sql, params = query.call_args.args
+        self.assertEqual(params, {"ticker": "BA", "days": 3, "limit": 5})
+        self.assertIn("FCT_COMPANY_NEWS", sql)
+
+    def test_rejects_out_of_range_days(self):
+        with mock.patch.object(warehouse, "_query") as query:
+            with self.assertRaises(ToolInputError):
+                warehouse.get_recent_news("BA", days=365)
+        query.assert_not_called()
+
+
 class SearchRiskFactors(unittest.TestCase):
     def _search(self, **kwargs):
         args = {"ticker": "CCL", "query": "fuel price risk", **kwargs}

@@ -79,3 +79,21 @@ create table if not exists RAW.RAW_RISK_PASSAGES (
     _loaded_at      timestamp_ntz,
     primary key (accession_no, passage_no)
 );
+
+-- Recent news per company from Tavily (src/extract/news.py). An article can
+-- appear for more than one ticker, so the key is (ticker, url).
+create table if not exists RAW.RAW_NEWS (
+    ticker          string,
+    url             string,
+    title           string,
+    snippet         string,        -- Tavily's extract of the article, not the whole text
+    source          string,        -- the outlet's domain, e.g. reuters.com
+    published_at    timestamp_tz,
+    relevance_score float,         -- Tavily's score for the search query
+    search_query    string,
+    source_url      string,
+    content_hash    string,        -- SHA256 of title + snippet
+    extracted_at    timestamp_tz,
+    _loaded_at      timestamp_ntz,
+    primary key (ticker, url)
+);
