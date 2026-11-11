@@ -59,8 +59,8 @@ will cost. Tavily (news) and Gradium (voice) run on free hackathon credits.
 
 | Week | Focus | Milestone |
 |---|---|---|
-| 1 · Nov 11–17 | Phase 0 merges, news pipeline (Tavily), comparison tool | News for all 12 companies is in Snowflake |
-| 2 · Nov 18–24 | Step 1: the verdict pipeline | "Analyze Boeing" produces a verified verdict card |
+| 1 · Nov 11–17 | Phase 0 merges, news pipeline (Tavily) | News for all 12 companies is in Snowflake |
+| 2 · Nov 18–24 | Step 1: the verdict pipeline; the comparison tool, if the chat needs it | "Analyze Boeing" produces a verified verdict card |
 | 3 · Nov 25 – Dec 1 | Step 2: chat agent, FastAPI, Streamlit chat (Thanksgiving week) | You can chat with the app, and verdict cards appear inline |
 | 4 · Dec 2–7 | Chat test set, voice, Docker, docs | Tests done and voice working by Dec 5; Dec 6–7 rehearsal only |
 
@@ -121,7 +121,7 @@ tools that run fixed, parameterized queries.
 | [x] | `search_risk_factors(ticker, query, k, fiscal_year)` tool, also served over MCP | Returns ranked passages with citations; the query vector is a bind parameter | Shareena |
 | [x] | Retrieval check (`evals/retrieval_eval.py`): 11 hand-written questions with known answers | **11 of 11** have a relevant passage at rank 1 (target: 8 of 10 in the top 3) | Shareena |
 | [x] | `get_recent_news(ticker, days)` tool over `fct_company_news`, also served over MCP | Returns dated headlines with URLs; ticker validated like the other tools; unit tests | Shareena |
-| [ ] | One-call comparison tool (e.g. `compare_companies(tickers, metric)`, or every company's snapshot at once), so "which of the 12 is healthiest?" isn't 12 tool calls | Answers a 12-company question in one call; unit tests | |
+| [ ] | One-call comparison tool (e.g. `compare_companies(tickers, metric)`, or every company's snapshot at once), so "which of the 12 is healthiest?" isn't 12 tool calls. Not needed for correctness: 12 snapshot calls are ~3,100 tokens (< $0.001) but ~10 s of queries; one call would be ~1 s. Build with the chat agent if that wait matters | Answers a 12-company question in one call; unit tests | |
 | [ ] | Skip re-embedding 10-Ks whose Item 1A text hasn't changed (compare `content_hash`). Embedding every passage adds ~5 min to each DAG run, though the text changes only once a year | A no-change run embeds 0 passages | |
 
 ## Phase 4: Agents (LangGraph)
