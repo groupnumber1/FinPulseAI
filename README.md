@@ -242,6 +242,7 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 | [docs/dimensional_model.md](docs/dimensional_model.md) | Star-schema design and the agent data contract |
 | [dbt/README.md](dbt/README.md), [docs/dbt_deep_dive.md](docs/dbt_deep_dive.md) | The warehouse layer, file by file |
 | [docs/data_notes.md](docs/data_notes.md) | Quirks of SEC XBRL and price data |
+| [docs/tool_choices.md](docs/tool_choices.md) | Why each tool, and what we considered instead |
 | [docs/roadmap.md](docs/roadmap.md) | Plan, decisions and remaining work |
 
 ## Known limitations
