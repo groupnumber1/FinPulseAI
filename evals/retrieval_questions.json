@@ -1,0 +1,13 @@
+[
+  {"ticker": "CCL",  "question": "How exposed is the company to changes in fuel costs?",              "expect_any": ["fuel"]},
+  {"ticker": "AAPL", "question": "Dependence on outsourcing partners for manufacturing",             "expect_any": ["outsourcing partners", "manufacturing"]},
+  {"ticker": "BA",   "question": "Production and quality problems with the 737 program",            "expect_any": ["737"]},
+  {"ticker": "PTON", "question": "Risk of product recalls or safety issues with equipment",          "expect_any": ["recall", "recalls"]},
+  {"ticker": "COST", "question": "What if members do not renew their memberships?",                  "expect_any": ["membership", "renewal"]},
+  {"ticker": "CVNA", "question": "Risks from the company's level of debt",                           "expect_any": ["indebtedness", "debt"]},
+  {"ticker": "DIS",  "question": "Competition in streaming and direct-to-consumer services",         "expect_any": ["streaming", "DTC", "direct-to-consumer"]},
+  {"ticker": "MSFT", "question": "Risks from developing and deploying artificial intelligence",      "expect_any": ["AI", "artificial intelligence"]},
+  {"ticker": "TGT",  "question": "Impact of a data security breach involving guest information",     "expect_any": ["breach", "cyber"]},
+  {"ticker": "V",    "question": "Government regulation of interchange fees",                        "expect_any": ["interchange"]},
+  {"ticker": "W",    "question": "Reliance on third-party carriers to deliver large items",          "expect_any": ["carrier", "carriers", "delivery"]}
+]

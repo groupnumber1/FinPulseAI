@@ -19,3 +19,14 @@ sources:
         description: XBRL financial facts in long format, one row per reported value.
       - name: raw_risk_factors
         description: 10-K Item 1A (Risk Factors) text, one row per 10-K, from extract_risk_factors.
+      - name: raw_risk_passages
+        description: >
+          10-K Item 1A text split into passages and embedded locally
+          (src/extract/risk_passages.py), one row per passage; the embedding
+          is JSON text, cast to VECTOR in staging.
+      - name: raw_news
+        description: >
+          Recent news per company from the Tavily search API
+          (src/extract/news.py), one row per story per ticker: headline,
+          snippet, outlet, URL and publish date. Context for the agents, never
+          a source of checked numbers.

@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: fct_company_news
+    description: >
+      Recent news stories per company (headline, snippet, outlet, URL, publish
+      date), one row per story per company. The table behind the
+      get_recent_news tool.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ticker, url]
+
+    columns:
+      - name: company_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+      - name: published_date_key
+        data_tests:
+          - not_null
+      - name: url
+        data_tests:
+          - not_null

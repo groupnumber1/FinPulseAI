@@ -61,3 +61,39 @@ create table if not exists RAW.RAW_MARKET_PRICES (
     extracted_at   timestamp_tz,
     _loaded_at     timestamp_ntz
 );
+
+-- 10-K Item 1A split into passages and embedded locally
+-- (src/extract/risk_passages.py), for retrieval. The embedding is stored as
+-- JSON text here and cast to VECTOR(FLOAT, 384) in dbt staging.
+create table if not exists RAW.RAW_RISK_PASSAGES (
+    accession_no    string,
+    passage_no      integer,
+    ticker          string,
+    filed_date      date,
+    passage_text    string,
+    embedding       string,        -- JSON array of EMBEDDING_DIM floats
+    embedding_model string,        -- e.g. BAAI/bge-small-en-v1.5; queries must use the same model
+    source_url      string,
+    content_hash    string,        -- SHA256 of passage_text
+    extracted_at    timestamp_tz,
+    _loaded_at      timestamp_ntz,
+    primary key (accession_no, passage_no)
+);
+
+-- Recent news per company from Tavily (src/extract/news.py). An article can
+-- appear for more than one ticker, so the key is (ticker, url).
+create table if not exists RAW.RAW_NEWS (
+    ticker          string,
+    url             string,
+    title           string,
+    snippet         string,        -- Tavily's extract of the article, not the whole text
+    source          string,        -- the outlet's domain, e.g. reuters.com
+    published_at    timestamp_tz,
+    relevance_score float,         -- Tavily's score for the search query
+    search_query    string,
+    source_url      string,
+    content_hash    string,        -- SHA256 of title + snippet
+    extracted_at    timestamp_tz,
+    _loaded_at      timestamp_ntz,
+    primary key (ticker, url)
+);

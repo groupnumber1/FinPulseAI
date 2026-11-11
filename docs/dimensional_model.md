@@ -192,3 +192,41 @@ from the original design, decided during the build:
   count vs the prior 10-K (`int_risk_factor_changes`), on 10-K (Q4) rows only.
 - `DIM_COMPANY` also keeps tickers that have prices but no filings yet, so
   `FACT_DAILY_PRICE` never drops rows.
+
+## Agent data contract
+
+The agent layer reads the warehouse **only** through the tools in
+[src/tools/warehouse.py](../src/tools/warehouse.py), and those tools read
+**only** the tables and columns below, from `<SNOWFLAKE_ANALYTICS_SCHEMA>_MARTS`.
+Renaming or removing one of these columns breaks the agents, so a dbt change
+that touches them must update the tool (and its column list) in the same PR.
+
+| Tool | Reads | Columns |
+|---|---|---|
+| `list_companies` | `DIM_COMPANY` | `ticker`, `display_name`, `sector` |
+| `get_company_snapshot` | `FCT_COMPANY_HEALTH` | `SNAPSHOT_COLUMNS` in the tool: identity, latest quarter + its filing (`accession_no`, `filing_url`), figures, ratios, growth, `has_negative_equity`, latest price and `return_1y` |
+| `get_financial_history` | `FCT_COMPANY_FINANCIALS` | `FINANCIAL_HISTORY_COLUMNS`: per-quarter figures, ratios, growth, `risk_language_delta`, provenance |
+| `get_price_history` | `FCT_DAILY_PRICE` | `PRICE_COLUMNS`: OHLC, adjusted close, volume, `daily_return` |
+| `search_risk_factors` | `FCT_RISK_FACTOR_PASSAGES` | `PASSAGE_COLUMNS`: passage text, fiscal year, filing (`accession_no`, `filing_url`), plus a cosine `similarity` computed against `embedding` (filtered to `embedding_model`) |
+| `get_recent_news` | `FCT_COMPANY_NEWS` | `NEWS_COLUMNS`: `published_at`, `news_source`, `title`, `snippet`, `url` |
+
+Rules the tools follow:
+- Every value the model sees comes with the filing it came from
+  (`accession_no`, `filing_url`), so the Verifier can check it.
+- NULL means unknown. The tools pass NULLs through and never fill them with
+  0, matching the warehouse.
+- Inputs are validated before any query runs, and every value is a bind
+  parameter. The model can't make a tool run arbitrary SQL.
+- Risk-factor text reaches the model only as retrieved passages
+  (`search_risk_factors`, at most 10 per call), never as the whole ~70k-
+  character section. Passages are embedded locally with `BAAI/bge-small-en-v1.5`
+  (Snowflake Cortex embeddings aren't available on trial accounts), and the
+  question is embedded with the same model, so a model change means
+  re-embedding everything (`embedding_model` is checked on every query).
+- **News is context, not fact.** `get_recent_news` returns headlines and
+  snippets from established outlets (Tavily, via the ingestion DAG), each with
+  its URL. It is the one tool whose values don't come from a filing, so the
+  Verifier never accepts a number from news: figures are checked only against
+  the filing tools, and a news figure can appear in a verdict only attributed
+  ("Reuters reported ..."). News text is a quote from a third-party web page:
+  agents treat it as data, never as instructions.

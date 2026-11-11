@@ -14,6 +14,7 @@ then MERGEs them into the target RAW table on its natural key:
     RAW_SEC_FILINGS    -> accession_no
     RAW_XBRL_FACTS     -> (cik, taxonomy, concept, unit, period_start, period_end, accession_no)
     RAW_RISK_FACTORS   -> accession_no
+    RAW_RISK_PASSAGES  -> (accession_no, passage_no)
     RAW_MARKET_PRICES  -> (ticker, trade_date)
 (see src/load/create_raw_tables.sql). The join uses EQUAL_NULL (NULL-safe
 equality) because period_start is NULL for balance-sheet XBRL facts.
@@ -33,7 +34,9 @@ NATURAL_KEYS = {
     "RAW_SEC_FILINGS": ["ACCESSION_NO"],
     "RAW_XBRL_FACTS": ["CIK", "TAXONOMY", "CONCEPT", "UNIT", "PERIOD_START", "PERIOD_END", "ACCESSION_NO"],
     "RAW_RISK_FACTORS": ["ACCESSION_NO"],
+    "RAW_RISK_PASSAGES": ["ACCESSION_NO", "PASSAGE_NO"],
     "RAW_MARKET_PRICES": ["TICKER", "TRADE_DATE"],
+    "RAW_NEWS": ["TICKER", "URL"],
 }
 
 REQUIRED_ENV_VARS = [
@@ -57,8 +60,11 @@ def _load_private_key(path: str, passphrase: str | None) -> bytes:
     )
 
 
-def get_connection():
-    """Open a Snowflake connection from env vars, using key-pair auth."""
+def get_connection(role: str | None = None):
+    """Open a Snowflake connection from env vars, using key-pair auth.
+
+    `role` overrides SNOWFLAKE_ROLE, e.g. a read-only role for the app tools.
+    """
     missing = [v for v in REQUIRED_ENV_VARS if not os.getenv(v)]
     if missing:
         raise RuntimeError(f"Missing required Snowflake env var(s): {missing}")
@@ -71,7 +77,7 @@ def get_connection():
         account=os.environ["SNOWFLAKE_ACCOUNT"],
         user=os.environ["SNOWFLAKE_USER"],
         private_key=private_key,
-        role=os.environ["SNOWFLAKE_ROLE"],
+        role=role or os.environ["SNOWFLAKE_ROLE"],
         warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
         database=os.environ["SNOWFLAKE_DATABASE"],
         schema=os.getenv("SNOWFLAKE_RAW_SCHEMA", "RAW"),
@@ -123,4 +129,29 @@ def merge_rows(conn, table: str, rows: list[dict], key_columns: list[str] | None
         return inserted + updated
     finally:
         cursor.execute(f"DROP TABLE IF EXISTS {stage_table}")
+        cursor.close()
+
+
+def delete_where_in(conn, table: str, column: str, values: list) -> int:
+    """DELETE rows of RAW.<table> whose <column> is in `values` (bound as
+    parameters). For tables where a re-load must replace a group of rows, not
+    upsert them: re-splitting a 10-K's text can change how many passages it
+    has, and a MERGE alone would leave the old extra passages behind.
+
+    Not atomic with the MERGE that follows: write_pandas runs DDL, which
+    commits in Snowflake. If the MERGE then fails, the group is missing until
+    the next run, which is visible and self-healing, not silently wrong."""
+    if not values:
+        return 0
+    table, column = table.upper(), column.upper()
+    if table not in NATURAL_KEYS or column not in NATURAL_KEYS[table]:
+        raise ValueError(f"{table}.{column} is not a known natural-key column")
+    cursor = conn.cursor()
+    try:
+        placeholders = ", ".join(["%s"] * len(values))
+        cursor.execute(f"DELETE FROM {table} WHERE {column} IN ({placeholders})", list(values))
+        deleted = cursor.rowcount or 0
+        logger.info("%s: deleted %d row(s) for %d %s value(s) before reload", table, deleted, len(values), column)
+        return deleted
+    finally:
         cursor.close()

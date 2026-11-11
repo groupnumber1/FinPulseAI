@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: fct_risk_factor_passages
+    description: >
+      10-K risk-factor passages with embeddings, one row per passage, with the
+      filing each came from (accession_no, filing_url) for citation. The table
+      behind the search_risk_factors tool.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [accession_no, passage_no]
+
+    columns:
+      - name: company_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+      - name: filing_url
+        data_tests:
+          - not_null
+      - name: fiscal_label
+        description: Fiscal year of the 10-K, e.g. FY2026 Q4 (10-Ks are always Q4).
+      - name: embedding
+        data_tests:
+          - not_null

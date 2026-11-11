@@ -9,6 +9,8 @@ true and verified against live data, not just once the code is written.
 ## How we work
 
 - **One branch per phase** (`agents/phase-2-tools`, etc.), cut from `main`.
+  (Exception: `agents/phase-2-tools` starts from `Data-Engineering`
+  because that PR isn't merged yet. Rebase it onto `main` once it is.)
   No direct pushes to `main`.
 - **Every phase merges by pull request**, reviewed by at least one teammate
   other than the author.
@@ -30,13 +32,52 @@ true and verified against live data, not just once the code is written.
 
 ---
 
+## The plan to December 7
+
+**What we're building:** a chatbot over the 12 companies that shows report
+cards. People ask anything in a chat box. "Is Boeing healthy?" or "Analyze
+Boeing" runs the full verdict pipeline (Phase 4) and comes back as a verdict
+card inside the chat: rating, confidence, Bull and Bear cases, sources. Any
+other question ("compare Apple's and Microsoft's margins", "what are Carvana's
+biggest risks?") goes to one agent with the tools, which answers with
+citations. Decided 2026-11-11, over a report page alone (simpler, but no free
+questions) and a plain chatbot (no structured verdict).
+
+Built in two steps, so step 1 is already a working product if time runs out:
+
+1. **Verdict card:** Research → Bull and Bear → Judge (voted 5×) → Verifier.
+2. **Chat around it:** the free-question agent, the chat UI, then voice.
+
+**Budget:** $50 of Claude API spend in total, as a spend limit in the Anthropic
+console with auto-reload off. Estimated ~$15–25 through December 7 (a chat
+answer ~$0.003–0.01, a verdict card ~$0.02–0.03, both measured against the
+Debate-or-Vote experiment's costs). Every run logs its cost, the app has a
+session spend cap, and nobody starts a large paid run without saying what it
+will cost. Tavily (news) and Gradium (voice) run on free hackathon credits.
+
+**Time:** Shareena ~5 hours a day, plus Nithya and Anusha.
+
+| Week | Focus | Milestone |
+|---|---|---|
+| 1 · Nov 11–17 | Phase 0 merges, news pipeline (Tavily) | News for all 12 companies is in Snowflake |
+| 2 · Nov 18–24 | Step 1: the verdict pipeline; the comparison tool, if the chat needs it | "Analyze Boeing" produces a verified verdict card |
+| 3 · Nov 25 – Dec 1 | Step 2: chat agent, FastAPI, Streamlit chat (Thanksgiving week) | You can chat with the app, and verdict cards appear inline |
+| 4 · Dec 2–7 | Chat test set, voice, Docker, docs | Tests done and voice working by Dec 5; Dec 6–7 rehearsal only |
+
+**Cut first if we fall behind:** voice, then conversation memory (each question
+stands alone), then passage-level risk changes, the DAG schedule and the
+share-count checks, then Docker and CI (keep a written run guide). **Never
+cut:** the agents, the Verifier, the scope rules, the eval table.
+
+---
+
 ## Phase 0: Housekeeping before the next layer
 
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
 | [x] | Full 12-ticker DAG run to load the new cash and debt concepts and the Item 1A text for every company | All 5 tasks green; RAW_RISK_FACTORS has 5 rows for each of 11 tickers (INTC is the documented gap) | Shareena |
 | [x] | Re-enable source freshness for `raw_risk_factors` in `_sources.yml` | `dbt source freshness` passes on all 4 RAW tables | Shareena |
-| [ ] | Open PR `Data-Engineering` → `main` and get it reviewed | Merged into `main`, tagged `v0.1-data-layer` | |
+| [x] | Open PR `Data-Engineering` → `main` and get it reviewed | Merged into `main` (PR #2, 2026-11-03). Tag `v0.1-data-layer` still to add | |
 | [ ] | Build the shared schemas from `main`: `dbt build --target prod` | `ANALYTICS_MARTS` matches `main`. Right now it holds older models from before the dev/prod split | |
 | [x] | Bring `README.md` up to date: architecture diagram, pipeline steps (risk factors, `run_dbt`), docs links | README matches the current pipeline | Nithya, Shareena |
 | [x] | Fix the dbt deprecation warnings (generic-test arguments go under `arguments:`) | `dbt build` passes with no deprecation warnings | Nithya |
@@ -50,7 +91,10 @@ true and verified against live data, not just once the code is written.
 | [x] | `int_risk_factor_changes`: each 10-K's Item 1A word-count change vs. the company's previous 10-K | One row per 10-K; verified for AAPL (3 deltas from 4 10-Ks) | Nithya |
 | [x] | `fct_company_financials.risk_language_delta` populated for every company | 4 deltas for each of the 11 tickers with risk text (5 10-Ks each, the first has no predecessor); INTC null (documented gap) | Nithya |
 | [ ] | Passage-level change detection (new, modified and removed risk disclosures), not just a word count | Spot-checked by hand for 2 companies | |
-| [ ] | Write down the agent data contract: which mart tables and columns the tools are allowed to read | A short section in `dimensional_model.md`; tools in Phase 2 read nothing outside it | |
+| [x] | **News from Tavily** (`topic: "news"`, last 7 days, an allow-list of news sites, `search_depth: basic` = 1 credit): a `fetch_news` DAG task → `RAW_NEWS` → `stg_news` → `fct_company_news`. Filings are months old; news covers what happened since. Store the headline, snippet, URL, source and publish date, not whole articles. Key in `.env` as `TAVILY_API_KEY`; pay-as-you-go stays off | One run loads recent news for all 12 tickers (~12 credits); a re-run the same day adds no duplicates; dbt tests pass. First load: 45 stories; headlines must name the company (with capitals), quote pages and roundups are dropped, and copies of one story count once | Shareena |
+| [x] | Add news to the agent data contract as **context, not facts**: numbers are checked only against the filings, and web text is treated as quoted data, never as instructions | Contract section in `dimensional_model.md` updated | Shareena |
+| [ ] | Intel's missing Item 1A text: fix the extraction, or document that INTC has no risk passages and make the agents say so | Fixed, or the gap is stated in the docs and in INTC answers | |
+| [x] | Write down the agent data contract: which mart tables and columns the tools are allowed to read | "Agent data contract" section in `dimensional_model.md`; the tools read nothing outside it | Shareena |
 
 ## Phase 2: Tool layer (MCP)
 
@@ -59,39 +103,66 @@ tools that run fixed, parameterized queries.
 
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | Read-only Snowflake role for the app (`FINPULSEAI_APP_RO`: `SELECT` on the marts schema only). Right now everything runs as `ACCOUNTADMIN` | The tools connect with this role; an `INSERT` attempt from it fails | |
-| [ ] | `get_company_snapshot(ticker)`: one row from `fct_company_health` | Returns correct current values for all 12 tickers | |
-| [ ] | `get_financial_history(ticker, quarters)` | Returns the last N quarters from `fct_company_financials` | |
-| [ ] | `get_price_history(ticker, days)` | Returns OHLCV from `fct_daily_price` | |
-| [ ] | `get_risk_factors(ticker, year)` | Returns the stored Item 1A text plus its source filing URL | |
-| [ ] | Input safety: tickers validated against the 12-company list, every query parameterized (no string-built SQL) | Unit test showing a malicious ticker string is rejected | |
-| [ ] | Expose the tools as an MCP server | An MCP client can list and call all the tools | |
-| [ ] | `pytest` suite for the tools | Runs green locally | |
+| [x] | Read-only Snowflake role for the app (`FINPULSEAI_APP_RO`: `SELECT` on the marts schemas only, `src/load/create_app_role.sql`). The tools also run `use secondary roles none`, or the user's ACCOUNTADMIN still applies | All 4 tools work under the role; INSERT, CREATE and DROP are rejected, and so are reads of RAW and staging | Shareena |
+| [x] | `get_company_snapshot(ticker)`: one row from `fct_company_health` | Correct for all 12 tickers; AAPL matches the Streamlit page | Shareena |
+| [x] | `get_financial_history(ticker, quarters)` | Returns the last N quarters for all 12 tickers | Shareena |
+| [x] | `get_price_history(ticker, days)`, plus `list_companies()` | Returns OHLCV for all 12 tickers | Shareena |
+| [ ] | ~~`get_risk_factors(ticker, year)`~~ moved to Phase 3: the full text is ~70k characters, too long to hand an LLM whole, so it's served as retrieved passages instead | Covered by `search_risk_factors` in Phase 3 | |
+| [x] | Input safety: tickers validated against the 12-company list, every query parameterized (no string-built SQL) | Unit tests reject SQL-injection tickers before any query runs | Shareena |
+| [x] | Expose the tools as an MCP server (`src/tools/mcp_server.py`, `mcp` 2.3) | A stdio MCP client lists all 4 tools and calls each against live Snowflake; bad input returns a correctable error, internal errors leak no details | Shareena |
+| [x] | Unit tests for the tools and the MCP server (`tests/`, stdlib `unittest`; pytest runs them too) | `uv run python -m unittest discover tests`: 13 of 13 pass | Shareena |
 
 ## Phase 3: Retrieval over risk factors (RAG)
 
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | **Decision:** where the vectors live (Snowflake Cortex vectors keeps everything in one warehouse; a local store like Chroma is simpler to start with) | Decision and reasoning recorded in this file | |
-| [ ] | Chunk the Item 1A text (by risk heading or paragraph), embed it, and store chunks with ticker, filing, and source URL | Every chunk traces back to its filing | |
-| [ ] | `search_risk_factors(ticker, query, k)` tool | Returns relevant passages with citations | |
-| [ ] | Retrieval check: ~10 hand-written questions with known answers (e.g. "Carnival's fuel-price risk") | At least 8 of 10 return a relevant passage in the top 3 | |
+| [x] | **Decision:** where the vectors live. **Snowflake `VECTOR` columns, embedded locally with `fastembed` (`BAAI/bge-small-en-v1.5`).** Cortex embeddings (`EMBED_TEXT_768`, `AI_EMBED`) are blocked on trial accounts. A local store (Chroma or DuckDB) would be a second copy outside the read-only role, the grants and the dbt tests | Recorded here | Shareena |
+| [x] | Split the Item 1A text into passages (whole paragraphs, ~1,200 chars, a new passage at each risk title), embed them in `extract_sec`, and load them into `RAW_RISK_PASSAGES` → `stg_risk_passages` → `fct_risk_factor_passages` | 5,585 passages for 11 tickers × 5 10-Ks, each traced to its filing; dbt casts the vectors to `VECTOR(FLOAT, 384)`. Page headers and footers removed, and sentences kept whole (HTML is converted to text at block elements only) | Shareena |
+| [x] | `search_risk_factors(ticker, query, k, fiscal_year)` tool, also served over MCP | Returns ranked passages with citations; the query vector is a bind parameter | Shareena |
+| [x] | Retrieval check (`evals/retrieval_eval.py`): 11 hand-written questions with known answers | **11 of 11** have a relevant passage at rank 1 (target: 8 of 10 in the top 3) | Shareena |
+| [x] | `get_recent_news(ticker, days)` tool over `fct_company_news`, also served over MCP | Returns dated headlines with URLs; ticker validated like the other tools; unit tests | Shareena |
+| [ ] | One-call comparison tool (e.g. `compare_companies(tickers, metric)`, or every company's snapshot at once), so "which of the 12 is healthiest?" isn't 12 tool calls. Not needed for correctness: 12 snapshot calls are ~3,100 tokens (< $0.001) but ~10 s of queries; one call would be ~1 s. Build with the chat agent if that wait matters | Answers a 12-company question in one call; unit tests | |
+| [ ] | Skip re-embedding 10-Ks whose Item 1A text hasn't changed (compare `content_hash`). Embedding every passage adds ~5 min to each DAG run, though the text changes only once a year | A no-change run embeds 0 passages | |
 
 ## Phase 4: Agents (LangGraph)
 
 The flow: **Research → Bull and Bear in parallel → Judge → Verifier**, and
 the Verifier sends the verdict back to the Judge if it fails.
 
+**Design changes from the Debate-or-Vote experiment** (mid-term paper; code and
+results on branch `presentation/debate-or-vote`, under `presentation/`). Five
+Claude Haiku 5.5 agents answered 120 questions with exact answers computed from
+the warehouse:
+
+- Agents using the warehouse tools picked no wrong option in 1,800 answers.
+  Answering from memory, a single agent scored 72%, a 5-agent majority vote 75%,
+  and two rounds of debate 73%, at about 5× the tokens of voting.
+- Debate rounds fixed about as many answers as they broke (25 vs. 22), as the
+  paper predicts. A "conformist" rule (agents that agree with the majority keep
+  their answer) fixed 9 and broke 5.
+
+So: accuracy comes from grounding in the tools, not from agents arguing. The
+experiment had exact answers; a health verdict doesn't, so it says nothing
+against having separate Bull and Bear viewpoints. It does say to drop
+back-and-forth rounds.
+
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | **Decision:** LLM provider and model, plus a spending limit (`.env` already has `LLM_PROVIDER=anthropic`, but no key yet) | Key shared out of band; limit set in the provider console | |
+| [x] | **Decision:** LLM provider and model, plus a spending limit | Anthropic, Claude Haiku 5.5 ($0.10 / $0.50 per million input / output tokens); key in `.env` as `ANTHROPIC_API_KEY`, auto-reload off so the prepaid balance is the limit | Shareena |
 | [ ] | Graph state schema: ticker, evidence, bull case, bear case, verdict, citations | Typed (Pydantic/TypedDict), and the graph compiles | |
 | [ ] | Research agent: gathers metrics, history, prices, and risk passages using the tools only | Produces an evidence bundle with a citation on every item | |
-| [ ] | Bull and Bear agents, run in parallel on the same evidence | Each argument cites specific evidence items | |
-| [ ] | Judge agent: structured verdict (health rating, confidence, reasoning) | Output validates against a Pydantic schema | |
-| [ ] | Verifier: checks every number and claim in the verdict against the tool data | Rejects a verdict with a planted wrong number; retries a limited number of times, then fails loudly | |
+| [ ] | Bull and Bear agents, run in parallel on the same evidence, **one pass each, no debate rounds** | Each argument cites specific evidence items; neither agent sees the other's case | |
+| [ ] | Judge agent: structured verdict (health rating, confidence, reasoning), **sampled 5 times and majority-voted**. Confidence is the agreement rate (5 of 5 = high, 3 of 5 = low), not the model's own estimate | Output validates against a Pydantic schema; confidence is computed, not generated | |
+| [ ] | Verifier: checks every number and claim in the verdict against the tool data, **in code, not with an LLM** (each cited figure must match the tool result for its `accession_no`) | Rejects a verdict with a planted wrong number; retries a limited number of times, then fails loudly | |
+| [ ] | If any step lets agents revise answers, use the conformist rule: agents that agree with the majority keep their answer | Documented in the prompt file for that step | |
+| [ ] | Keep tool output affordable: a 20-quarter `get_financial_history` is ~10k tokens and is re-read on every turn | Default to 8 quarters, drop `filing_url` from agent-facing output (keep `accession_no`), and set `max_tokens` high enough that answers aren't cut off (2,000 truncated some) | |
 | [ ] | Prompts kept as versioned files in the repo, not inline strings | Every prompt lives under `src/agents/prompts/` | |
 | [ ] | Per-run logging: tokens, cost, latency, and which tools were called | Visible for every run | |
+| [ ] | **Step 2, chat agent:** one agent with the tools answers free questions with citations; "is X healthy?" / "analyze X" calls the verdict pipeline (as an `analyze_company` tool) and returns its cached card | A comparison question, a risk question and a news question each get cited answers; "analyze Boeing" returns the verdict card | |
+| [ ] | Scope rules for the chat agent: only the 12 companies, no investment advice or price predictions, "the data doesn't say" instead of guessing | Off-scope questions in the chat test set (Phase 5) are refused politely | |
+| [ ] | The Verifier checks chat answers too: every number in an answer must match a tool result | A planted wrong number in a chat answer is caught | |
+| [ ] | Conversation memory: follow-ups like "and its debt?" know which company is meant; only the last few turns are sent, to control cost | A two-turn follow-up resolves the company correctly | |
+| [ ] | Cost guards: a cap on tool calls and answer length per message, a session spend cap, and prompt caching for the system prompt and tool definitions | Cost per message is logged; the cap stops a runaway session | |
 
 ## Phase 5: Evaluation
 
@@ -102,14 +173,17 @@ This phase is what separates a demo from a project you can defend.
 | [ ] | Golden set: per-company facts the verdict must get right (e.g. Intel's latest quarter has negative net income) | At least 2 facts for each of the 12 companies | |
 | [ ] | Eval script: run all 12 companies and score how many claims are grounded, plus the verifier pass rate | One command produces a results table | |
 | [ ] | Record the baseline scores, and re-run after every prompt change | Results saved under `docs/evals/` | |
+| [ ] | Chat test set: ~60 questions (single company, comparisons, risks, news, and 10+ that should be refused), each with what a correct answer must contain | Scored for correct numbers, citations and correct refusals; results table under `docs/evals/` | |
+| [ ] | Regression check from the Debate-or-Vote experiment: the 120 exact-answer questions (`presentation/questions*.json`), one tool-grounded agent each | Stays at 100%; a drop flags a data, tool or prompt bug. ~$0.40 per run | |
 
 ## Phase 6: Backend and frontend
 
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | FastAPI: `GET /companies`, `POST /analyze/{ticker}`, `GET /health` | Endpoints tested | |
+| [ ] | FastAPI: `GET /companies`, `POST /analyze/{ticker}`, `POST /chat`, `GET /health` | Endpoints tested | |
 | [ ] | Cache verdicts in Snowflake (`AGENT_VERDICTS`, keyed by ticker and latest filing) so the same question doesn't pay for the LLM twice | A repeat request returns the cached verdict | |
-| [ ] | Streamlit: replace the placeholder with the metrics, price chart, verdict, and clickable citations | Works for all 12 tickers | |
+| [ ] | Streamlit chat app: chat box for questions about the 12 companies; verdict cards (rating, confidence, Bull and Bear, metrics, price chart) render inside the chat; citations are clickable | Works for all 12 tickers; a health question shows a card, other questions show cited text | |
+| [ ] | 🎤 Voice prompt (optional, cut first): record with `st.audio_input`, transcribe with Gradium speech-to-text from the server (key in `.env` as `GRADIUM_API_KEY`, never in the browser), show the transcript for editing before it is sent | A spoken question is transcribed and answered; nothing is sent before the user confirms | |
 | [ ] | Add the backend and frontend as services in `docker-compose.yml` | `docker compose up` starts the whole stack | |
 
 ## Phase 7: Production hardening (last)
