@@ -74,6 +74,7 @@ cp .env.example .env
 | `SNOWFLAKE_*` | See step 2 |
 | `SNOWFLAKE_ANALYTICS_SCHEMA` | `ANALYTICS_<YOURNAME>`: your personal dbt schemas (step 4) |
 | `SNOWFLAKE_APP_ROLE` | `FINPULSEAI_APP_RO`: the read-only role the tools require (step 2) |
+| `SNOWFLAKE_VERDICT_ROLE` | `FINPULSEAI_VERDICT_RW`: saves and reuses verdict cards (step 2). Optional |
 | `ANTHROPIC_API_KEY` | Your Claude API key |
 | `TAVILY_API_KEY` | Optional |
 | `AIRFLOW_POSTGRES_USER`, `AIRFLOW_POSTGRES_PASSWORD` | Any values; Airflow's local metadata database |
@@ -102,7 +103,7 @@ FinPulseAI connects with **key-pair authentication**. Some trial accounts create
    ALTER USER FINPULSEAI_SVC SET RSA_PUBLIC_KEY='<public key>';
    DESC USER FINPULSEAI_SVC;   -- HAS_KEYPAIR must be true
    ```
-4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas.
+4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas. Then run [src/load/create_verdict_store.sql](src/load/create_verdict_store.sql): the table of saved verdicts and a role that can only read and add rows to it.
 5. **Fill in `.env`:**
    ```
    SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME>        # Snowflake > Account details
@@ -112,6 +113,7 @@ FinPulseAI connects with **key-pair authentication**. Some trial accounts create
    SNOWFLAKE_WAREHOUSE=FINPULSEAI_WH
    SNOWFLAKE_DATABASE=FINPULSEAI
    SNOWFLAKE_APP_ROLE=FINPULSEAI_APP_RO
+   SNOWFLAKE_VERDICT_ROLE=FINPULSEAI_VERDICT_RW
    ```
    Inside the Airflow container, `docker-compose.yml` mounts the key and overrides the path, so keep the key at the repo root.
 
@@ -149,9 +151,14 @@ uv run --env-file .env python src/agents/run.py BA --evidence-only
 
 # Full run: ~35 s and ~$0.02, capped per run by AGENT_RUN_BUDGET_USD (default $0.25)
 uv run --env-file .env python src/agents/run.py BA
+
+# Ignore a saved verdict and run again
+uv run --env-file .env python src/agents/run.py BA --refresh
 ```
 
 Each run prints its steps as they finish, then the verdict card, and saves a record (verdict, every LLM call's tokens, cost and latency, prompt versions) to `data/runs/`.
+
+**Saved verdicts:** verified cards are also saved in Snowflake (`FINPULSEAI.APP.AGENT_VERDICTS`), and a repeat request returns the saved card in seconds for $0. A saved card is reused only while the company's latest filing, the prompts, the model and the marts schema are unchanged, and for at most 7 days, because the news and prices in it age.
 
 **Verdict lab:** a Streamlit page that shows each step of a run: evidence, both cases, the five Judge votes, the number check, the card, and cost. It also replays saved runs for free.
 

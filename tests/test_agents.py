@@ -12,7 +12,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from agents import card, graph, prompts, research, verifier  # noqa: E402
+from agents import card, graph, prompts, research, verdict_store, verifier  # noqa: E402
+from agents.runlog import Run  # noqa: E402
 from agents.llm import BudgetExceeded, Spend, cost_usd  # noqa: E402
 from agents.schemas import Case, EvidenceBundle, Figure, JudgeVerdict, Point  # noqa: E402
 
@@ -283,6 +284,84 @@ class Research(unittest.TestCase):
         self.assertIn("2025-11-01 to 2026-11-01", bundle.get("P1").label)
         self.assertTrue(any("risk-factor" in n for n in bundle.notes))
         self.assertTrue(any("news" in n for n in bundle.notes))
+
+
+class FakeTable:
+    """Stands in for AGENT_VERDICTS: records inserts, answers selects."""
+
+    def __init__(self):
+        self.rows, self.selects = [], []
+
+    def execute(self, sql, params):
+        assert sql.startswith("insert into FINPULSEAI.APP.AGENT_VERDICTS"), sql
+        self.rows.append(params)
+
+    def fetch(self, sql, params):
+        self.selects.append(params)
+        match = [r for r in self.rows
+                 if all(r[k] == params[k] for k in ("ticker", "accession_no", "marts_schema", "model", "prompt_hash"))
+                 and r["created_at"] >= params["since"]]
+        match.sort(key=lambda r: r["created_at"], reverse=True)
+        return [(r["run"],) for r in match[:1]]   # VARIANT comes back as JSON text
+
+
+KEY = verdict_store.Key("BA", "0000012927-26-000050", "ANALYTICS_MARTS", "claude-haiku-5-5", "abc")
+
+
+class VerdictStore(unittest.TestCase):
+    def setUp(self):
+        self.table = FakeTable()
+        patcher = mock.patch.multiple(verdict_store, _execute=self.table.execute, _fetch=self.table.fetch)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def record(self):
+        result, calls = run(ScriptedLLM([verdict("watch")] * 5))
+        r = Run("ba")
+        r.state["verdict"] = result
+        r._calls = calls
+        return r.to_dict()
+
+    def test_save_then_find_returns_the_same_card(self):
+        rec = self.record()
+        run_id = verdict_store.save(KEY, rec)
+        self.assertTrue(run_id.startswith("BA_") and run_id.endswith("Z"))
+        saved = self.table.rows[0]
+        self.assertEqual((saved["rating"], saved["confidence"]), ("watch", "high"))
+        found = verdict_store.find(KEY)
+        self.assertEqual(verdict_store.verdict_of(found), verdict_store.verdict_of(rec))
+
+    def test_a_new_filing_prompt_or_model_misses(self):
+        verdict_store.save(KEY, self.record())
+        for change in ({"accession_no": "0000012927-27-000001"}, {"prompt_hash": "def"},
+                       {"model": "claude-sonnet-5-5"}, {"marts_schema": "ANALYTICS_MSHAREENA_MARTS"}):
+            with self.subTest(change):
+                self.assertIsNone(verdict_store.find(verdict_store.Key(**{**KEY.__dict__, **change})))
+
+    def test_old_verdicts_expire(self):
+        verdict_store.save(KEY, self.record())
+        from datetime import datetime, timedelta, timezone
+        later = datetime.now(timezone.utc) + timedelta(days=verdict_store.MAX_AGE_DAYS, hours=1)
+        self.assertIsNone(verdict_store.find(KEY, now=later))
+        self.assertIsNotNone(verdict_store.find(KEY))
+
+    def test_failed_or_mismatched_runs_are_not_saved(self):
+        failed = {**self.record(), "error": "VerificationFailed: ..."}
+        with self.assertRaises(ValueError):
+            verdict_store.save(KEY, failed)
+        with self.assertRaises(ValueError):
+            verdict_store.save(verdict_store.Key(**{**KEY.__dict__, "ticker": "AAPL"}), self.record())
+        self.assertEqual(self.table.rows, [])
+
+    def test_prompt_hash_follows_prompt_versions(self):
+        before = verdict_store.prompt_hash()
+        with mock.patch.object(verdict_store.prompts, "versions", return_value={"judge": "v99"}):
+            self.assertNotEqual(verdict_store.prompt_hash(), before)
+        self.assertEqual(verdict_store.prompt_hash(), before)
+
+    def test_disabled_without_the_role(self):
+        with mock.patch.dict("os.environ", {"SNOWFLAKE_VERDICT_ROLE": ""}):
+            self.assertFalse(verdict_store.enabled())
 
 
 if __name__ == "__main__":

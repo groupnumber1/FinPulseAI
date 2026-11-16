@@ -32,7 +32,7 @@ true and verified against live data, not just once the code is written.
 
 ---
 
-## The plan to December 7
+## The plan to December 5
 
 **What we're building:** a chatbot over the 12 companies that shows report
 cards. People ask anything in a chat box. "Is Boeing healthy?" or "Analyze
@@ -50,7 +50,7 @@ report or knowing finance jargon. Design for that person: plain English
 "debt-to-equity 6.97"), sources they can click, a stated confidence, both
 sides of the case, and a polite refusal for "should I buy?" questions. Not for
 professional analysts (they have Bloomberg) and never investment advice. The
-people who will actually use it by December 7 are the professor and class
+people who will actually use it by December 5 are the professor and class
 (the demo) and recruiters (the repo and video).
 
 Built in two steps, so step 1 is already a working product if time runs out:
@@ -59,7 +59,7 @@ Built in two steps, so step 1 is already a working product if time runs out:
 2. **Chat around it:** the free-question agent, the chat UI, then voice.
 
 **Budget:** $50 of Claude API spend in total, as a spend limit in the Anthropic
-console with auto-reload off. Estimated ~$15–25 through December 7 (a chat
+console with auto-reload off. Estimated ~$15–25 through December 5 (a chat
 answer ~$0.003–0.01, a verdict card ~$0.02–0.03, both measured against the
 Debate-or-Vote experiment's costs). Every run logs its cost, the app has a
 session spend cap, and nobody starts a large paid run without saying what it
@@ -71,15 +71,18 @@ will cost. Tavily (news) and Gradium (voice) run on free hackathon credits.
 were both reached on Nov 11: news is in Snowflake for all 12 companies, and
 step 1 runs live (12 verified verdict cards, $0.23 in total). The plan below
 moves everything up and keeps the gained week as buffer at the end.
+The deadline moved to **December 5** (decided 2026-11-16); the plan was
+compressed by two days, with saving verdicts still to do.
 
 | When | Focus | Milestone | Status |
 |---|---|---|---|
 | Nov 11 | Phase 0 merges, news pipeline (Tavily), step 1: the verdict pipeline | News for all 12 companies in Snowflake; "Analyze Boeing" produces a verified card | ✅ Done |
-| Nov 12–14 | Finish step 1: save verdicts in Snowflake (`AGENT_VERDICTS`); golden facts per company and the eval script (a good parallel task for a teammate) | A repeat request returns the saved card for free; one command prints the eval table | |
-| Nov 15–21 | Step 2: the chat agent (tools, `analyze_company`, scope rules, number check on answers, conversation memory, cost guards); the comparison tool if questions need it | A comparison, a risk and a news question each get cited answers in the terminal | |
-| Nov 22–28 | FastAPI `/chat`; the Streamlit chat app with verdict cards inline; the chat test set (~60 questions) (Thanksgiving Nov 26, plan lighter) | You can chat with the app; the test set scores numbers, citations and refusals | |
-| Nov 29 – Dec 4 | Voice prompt (Gradium), Docker Compose for the whole stack, **deploy to AWS EC2** (see Phase 6), DAG schedule, CI, final docs and architecture diagram | The app runs on EC2 behind an access code, the DAG refreshes data on its own, voice works | |
-| Dec 5–7 | Buffer, demo script and rehearsal only, no new features | Rehearsed demo | |
+| Nov 16–18 | Finish step 1: save verdicts in Snowflake (`AGENT_VERDICTS`, ✅ Nov 16); golden facts per company and the eval script (a good parallel task for a teammate) | A repeat request returns the saved card for free; one command prints the eval table | |
+| Nov 19–24 | Step 2: the chat agent (tools, `analyze_company`, scope rules, number check on answers, conversation memory, cost guards); the comparison tool if questions need it | A comparison, a risk and a news question each get cited answers in the terminal | |
+| Nov 25–29 | FastAPI `/chat`; the Streamlit chat app with verdict cards inline; the chat test set (~60 questions) (Thanksgiving Nov 26, plan lighter) | You can chat with the app; the test set scores numbers, citations and refusals | |
+| Nov 30 – Dec 3 | Voice prompt (Gradium), Docker Compose for the whole stack, **deploy to AWS EC2** (see Phase 6), DAG schedule, CI, final docs and architecture diagram | The app runs on EC2 behind an access code, the DAG refreshes data on its own, voice works | |
+| Dec 4 | Buffer, demo script and rehearsal only, no new features | Rehearsed demo | |
+| **Dec 5** | **Final deadline: demo and submission** | Live demo on EC2 | |
 
 **Cut first if we fall behind:** voice, then conversation memory (each question
 stands alone), then passage-level risk changes, the DAG schedule and the
@@ -198,7 +201,7 @@ This phase is what separates a demo from a project you can defend.
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
 | [ ] | FastAPI: `GET /companies`, `POST /analyze/{ticker}`, `POST /chat`, `GET /health` | Endpoints tested | |
-| [ ] | Cache verdicts in Snowflake (`AGENT_VERDICTS`, keyed by ticker and latest filing) so the same question doesn't pay for the LLM twice | A repeat request returns the cached verdict | |
+| [x] | Cache verdicts in Snowflake (`FINPULSEAI.APP.AGENT_VERDICTS`, `src/agents/verdict_store.py`): reused while the latest filing, prompts, model and marts schema are unchanged, for at most 7 days. Written under its own role `FINPULSEAI_VERDICT_RW` (SELECT and INSERT on that table only), so the tools' role stays read-only | A repeat request returns the cached verdict: Boeing in ~7 s for $0 (vs. ~35 s, ~$0.02). Verified: the role can't update, delete, create, or read the marts or RAW | Shareena |
 | [ ] | Streamlit chat app (it replaces `src/view/app.py`, whose own query code connects with the admin role, not the read-only tools: retire it or move it onto `tools/warehouse.py`): chat box for questions about the 12 companies; verdict cards (rating, confidence, Bull and Bear, metrics, price chart) render inside the chat; citations are clickable | Works for all 12 tickers; a health question shows a card, other questions show cited text | |
 | [ ] | 🎤 Voice prompt (optional, cut first): record with `st.audio_input`, transcribe with Gradium speech-to-text from the server (key in `.env` as `GRADIUM_API_KEY`, never in the browser), show the transcript for editing before it is sent | A spoken question is transcribed and answered; nothing is sent before the user confirms | |
 | [ ] | Add the backend and frontend as services in `docker-compose.yml` | `docker compose up` starts the whole stack | |
