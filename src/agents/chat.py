@@ -202,8 +202,8 @@ class ChatSession:
     # dependencies, imported only when used
     def client(self):
         if self._client is None:
-            import anthropic
-            self._client = anthropic.Anthropic()
+            from agents.llm import anthropic_client
+            self._client = anthropic_client()
         return self._client
 
     def tools(self) -> dict:
