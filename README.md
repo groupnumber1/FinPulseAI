@@ -4,7 +4,7 @@ FinPulseAI explains the financial health of public companies in plain English, f
 
 **Who it's for:** beginner investors and business students who want to understand whether a company is financially sound without reading a 200-page annual report. It explains; it does not give investment advice.
 
-**Status:** the data pipeline, warehouse, agent tools and verdict pipeline run end to end for 12 companies. A chat interface, deployment and voice input are in progress ([roadmap](docs/roadmap.md)).
+**Status:** the data pipeline, warehouse, agent tools and verdict pipeline run end to end for 12 companies. The chat app (typed or spoken questions, sign-in with accounts) runs locally and in Docker; deployment is next ([roadmap](docs/roadmap.md)).
 
 ---
 
@@ -77,7 +77,10 @@ cp .env.example .env
 | `SNOWFLAKE_VERDICT_ROLE` | `FINPULSEAI_VERDICT_RW`: saves and reuses verdict cards (step 2). Optional |
 | `ANTHROPIC_API_KEY` | Your Claude API key |
 | `TAVILY_API_KEY` | Optional |
-| `APP_ACCESS_CODE` | The code the chat app asks for. Required for the app: without it, the app stays closed |
+| `APP_ACCESS_CODE` | The shared code the chat app asks for until the first account exists (step 6). Without accounts or a code, the app stays closed |
+| `APP_SESSION_SECRET` | Signs the 12-hour "stay signed in" pass. Any long random string (the command is in `.env.example`) |
+| `APP_ADMINS` | Usernames that can add and remove accounts from the app, e.g. `shareena` |
+| `GRADIUM_API_KEY` | Optional: Gradium speech-to-text for voice questions. Empty = no mic |
 | `APP_DAILY_BUDGET_USD` | The chat app's Claude spend per day, all visitors together (default 1.00) |
 | `PIPELINE_SCHEDULE` | Leave blank locally (manual runs). The server uses `30 22 * * 1-5` |
 | `AIRFLOW_POSTGRES_USER`, `AIRFLOW_POSTGRES_PASSWORD` | Any values; Airflow's local metadata database |
@@ -175,13 +178,18 @@ uv run --env-file .env streamlit run src/view/verdict_lab.py
 # In the terminal (~$0.003-0.01 per answer; a saved verdict card is free)
 uv run --env-file .env python src/agents/chat_cli.py
 
-# The chat app: http://localhost:8501 (asks for APP_ACCESS_CODE from .env)
+# The chat app: http://localhost:8501
 uv run --env-file .env streamlit run src/view/chat_app.py
+
+# Accounts (invite only; the first one, then the rest from the app's "Manage users")
+uv run --env-file .env python src/agents/users.py add <username>    # asks for the password
 ```
 
 One Claude agent answers with the warehouse tools and cites its sources; "is X healthy?" shows the verdict card in the chat. Before an answer is shown, code checks that every number and link in it came from a tool result. The agent rewrites once if not, and anything still unmatched is flagged on screen. It covers only the companies in the registry, gives no buy/sell advice and makes no price predictions.
 
-The app is invite-only and capped: nobody gets in without `APP_ACCESS_CODE`, and past `APP_DAILY_BUDGET_USD` (default $1/day, all visitors together) it stops making LLM calls and shows saved verdict cards only.
+Questions can be typed or spoken: with `GRADIUM_API_KEY` set, the chat box has a mic. The recording is transcribed on the server (Gradium, ~3 free credits a second) and put back in the box to check and edit; nothing reaches Claude before you press Enter.
+
+The app is invite-only and capped. People sign in with a username and password (scrypt-hashed in `data/users.json`) and stay signed in for 12 hours; admins (`APP_ADMINS`) add and remove accounts from the app. Before the first account exists, the shared `APP_ACCESS_CODE` is asked for instead. Past `APP_DAILY_BUDGET_USD` (default $1/day, all visitors together) it stops making LLM calls and shows saved verdict cards only.
 
 To run the app in Docker with the rest of the stack: `docker compose up -d --build app`.
 
@@ -216,7 +224,7 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 
 | What | Command | Needs |
 |---|---|---|
-| Unit tests (~120): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the chat page, golden facts | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
+| Unit tests (~145): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the chat page, voice, accounts and sign-in, golden facts | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
 | Warehouse tests (120+) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
 | Retrieval check: 11 questions with known answers | `uv run --env-file .env python evals/retrieval_eval.py` | Snowflake |
 | Golden facts: 37 facts copied from the SEC filings (revenue, profit, acceptable rating) checked against the warehouse and the saved cards. Latest: 25/25 data, 23/23 card facts, 12/12 ratings, 107/107 grounded points | `uv run --env-file .env python evals/run_golden_facts.py` | Snowflake (free: no LLM calls) |
@@ -229,7 +237,7 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 - **Claude:** about $0.02 and 35 s per verdict with Claude Haiku 5.5. Every run has a spending cap; parallel calls reserve their cost before they start. Set a spend limit in the Anthropic console, and keep auto-reload off.
 - **Tavily:** 12–20 credits per daily run (1 per company, plus backup searches only when needed).
 - **Snowflake:** an X-Small warehouse that suspends after 60 s. A full development cycle has used about $12 of trial credit.
-- **The chat app:** an access code, a daily spend cap for all visitors together, and a $0.05 cap per question.
+- **The chat app:** sign-in with accounts (or an access code), a daily spend cap for all visitors together, a $0.05 cap per question, and at most 20 voice recordings per visit.
 - **Least privilege:** the agent tools refuse to run without the read-only role, saved verdicts are written by a role that can only add rows to one table, and the model can never run arbitrary SQL (inputs are validated, values are bind parameters).
 - **Secrets** live only in `.env` and `snowflake_rsa_key.p8`, both gitignored. Never commit them or paste them into issues or chat.
 
