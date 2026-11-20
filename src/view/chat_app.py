@@ -5,7 +5,8 @@
 Ask about the companies in plain English. "Is Boeing healthy?" shows a
 verdict card in the chat. Needs APP_ACCESS_CODE in .env (nobody gets in
 without one) and stops making LLM calls past APP_DAILY_BUDGET_USD (default
-$1/day); saved verdict cards are still shown then.
+$1/day); saved verdict cards are still shown then. The look is set in
+.streamlit/config.toml.
 """
 import json
 import sys
@@ -21,12 +22,25 @@ from agents import chat, guard  # noqa: E402
 from extract.companies import companies  # noqa: E402
 from view.cards import esc, show_card  # noqa: E402
 
-st.set_page_config(page_title="FinPulseAI", page_icon="📊", layout="centered")
+st.set_page_config(page_title="FinPulseAI", page_icon=":material/monitoring:", layout="centered",
+                   menu_items={"About": "FinPulseAI: the financial health of US companies, from their "
+                                        "SEC filings. Educational information, not investment advice."})
 
 EXAMPLES = ("Is Boeing financially healthy?",
             "Compare Apple's and Microsoft's profit margins",
             "What are Carvana's biggest risks?",
             "Any news about Intel this week?")
+AVATAR = {"user": ":material/person:", "assistant": ":material/query_stats:"}
+# What each tool read, in words a visitor knows (the tool names are internal).
+SOURCE_OF = {"get_company_snapshot": "SEC filings", "get_financial_history": "SEC filings",
+             "get_price_history": "share prices", "search_risk_factors": "10-K risk factors",
+             "get_recent_news": "news", "analyze_company": "FinPulseAI verdict (filings, prices, news)",
+             "list_companies": "company list"}
+
+
+def header(subtitle: str) -> None:
+    st.markdown("## FinPulseAI")
+    st.caption(subtitle)
 
 
 # --- access code -------------------------------------------------------------
@@ -34,7 +48,7 @@ EXAMPLES = ("Is Boeing financially healthy?",
 def gate() -> bool:
     if st.session_state.get("let_in"):
         return True
-    st.title("📊 FinPulseAI")
+    header("The financial health of US companies, from their SEC filings.")
     if not guard.access_code_set():
         st.error("This app has no access code configured (APP_ACCESS_CODE), so it's closed.")
         return False
@@ -42,14 +56,16 @@ def gate() -> bool:
     if tries >= guard.MAX_CODE_ATTEMPTS:
         st.error("Too many wrong codes. Reload the page to try again later.")
         return False
-    with st.form("code"):
-        code = st.text_input("Access code", type="password")
-        if st.form_submit_button("Enter"):
+    with st.form("code", border=True):
+        st.markdown("**Sign in**")
+        code = st.text_input("Access code", type="password", placeholder="The code you were given")
+        if st.form_submit_button("Enter", type="primary", width="stretch"):
             if guard.access_code_ok(code):
                 st.session_state.let_in = True
                 st.rerun()
             st.session_state.tries = tries + 1
-            st.error("That code isn't right.")
+            st.error("That code isn't right. Check it and try again.")
+    st.caption("Invite only. Educational information, not investment advice.")
     return False
 
 
@@ -87,29 +103,61 @@ def saved_card(ticker: str) -> tuple[dict | None, str]:
 # --- the chat ----------------------------------------------------------------
 
 def show_message(m: dict) -> None:
-    with st.chat_message(m["role"]):
+    with st.chat_message(m["role"], avatar=AVATAR[m["role"]]):
         st.markdown(esc(m["text"]))
         for v in m.get("verdicts", []):
             show_card(v, prices=price_history(v["ticker"]))
         if m.get("unverified"):
-            st.warning("Some numbers in this answer couldn't be checked against the data: "
-                       + "; ".join(esc(u) for u in m["unverified"]))
-        if m.get("meta"):
-            st.caption(m["meta"])
+            st.warning("Some figures in this answer couldn't be matched to the data, so treat them "
+                       "with care: " + "; ".join(esc(u) for u in m["unverified"]), icon=":material/error:")
+        if m.get("sources"):            # none for a refusal or a general answer
+            st.caption(f"Checked against: {m['sources']}",
+                       help=f"Cost of this answer: ${m.get('cost_usd', 0):.4f}")
 
 
 def answer(question: str, daily: guard.DailySpend) -> dict:
     session = st.session_state.setdefault("chat", chat.ChatSession())
     try:
         a = session.ask(question)
-    except Exception as e:
-        return {"role": "assistant", "text": "Sorry, something went wrong answering that. Please try again.",
-                "meta": f"error: {type(e).__name__}"}
+    except Exception:
+        return {"role": "assistant", "text": "Sorry, something went wrong answering that. Please try again."}
     daily.add(a.cost_usd)
-    tools = ", ".join(dict.fromkeys(t["name"] for t in a.tool_calls)) or "none"
+    sources = " · ".join(dict.fromkeys(SOURCE_OF.get(t["name"], t["name"]) for t in a.tool_calls))
     return {"role": "assistant", "text": a.text, "unverified": a.unverified,
             "verdicts": [v.model_dump() for v in a.verdicts],
-            "meta": f"Sources checked: {tools} · ${a.cost_usd:.4f}"}
+            "sources": sources, "cost_usd": a.cost_usd}
+
+
+def sidebar(daily: guard.DailySpend) -> None:
+    with st.sidebar:
+        st.markdown("### FinPulseAI")
+        st.caption("Plain-English financial health of US companies, from their SEC filings. "
+                   "Every figure is checked against its source.")
+        if st.button("New conversation", icon=":material/add_comment:", width="stretch"):
+            st.session_state.messages = []
+            st.session_state.pop("chat", None)
+            st.rerun()
+
+        st.markdown("**Saved verdict cards**")
+        pick = st.selectbox("Company", list(companies()), label_visibility="collapsed",
+                            format_func=lambda t: f"{companies()[t].display_name} ({t})")
+        if st.button("Show card", icon=":material/article:", width="stretch",
+                     help="Shows the latest saved card. Free: no AI call."):
+            v, when = saved_card(pick)
+            st.session_state.messages.append(
+                {"role": "assistant", "text": f"Saved verdict for {companies()[pick].display_name}"
+                 + (f", made {when[:10]}." if v else ": none saved yet. Ask about it in the chat."),
+                 "verdicts": [v] if v else []})
+
+        with st.expander("Companies covered", icon=":material/domain:"):
+            for t, c in companies().items():
+                st.markdown(f"- {c.display_name} · `{t}`")
+
+        st.divider()
+        used = min(daily.spent() / daily.budget_usd, 1.0) if daily.budget_usd else 1.0
+        st.progress(used, text=f"Today's AI usage: \\${daily.spent():.3f} of \\${daily.budget_usd:.2f}")
+        st.caption("Data: SEC EDGAR, Yahoo Finance, news via Tavily. "
+                   "Educational information, not investment advice.")
 
 
 def main() -> None:
@@ -117,51 +165,36 @@ def main() -> None:
         return
     daily = guard.DailySpend()
     st.session_state.setdefault("messages", [])
+    sidebar(daily)
 
-    with st.sidebar:
-        st.markdown("### 📊 FinPulseAI")
-        st.caption("Plain-English financial health of US companies, from their SEC filings. "
-                   "Every number is checked against the source. Not investment advice.")
-        if st.button("New conversation"):
-            st.session_state.messages = []
-            st.session_state.pop("chat", None)
-            st.rerun()
-        st.markdown("**Companies covered**")
-        st.caption(", ".join(f"{c.display_name} ({t})" for t, c in companies().items()))
-        st.markdown("**Saved verdict cards** (free)")
-        pick = st.selectbox("Company", list(companies()), label_visibility="collapsed",
-                            format_func=lambda t: f"{companies()[t].display_name} ({t})")
-        if st.button("Show saved card"):
-            v, when = saved_card(pick)
-            st.session_state.messages.append(
-                {"role": "assistant", "text": f"Saved verdict for {companies()[pick].display_name}"
-                 + (f", made {when[:10]}." if v else ": none saved yet. Ask about it in the chat."),
-                 "verdicts": [v] if v else []})
-        st.caption(f"Today's AI budget left: \\${daily.remaining():.2f} of \\${daily.budget_usd:.2f}")
+    can_ask = daily.can_ask()
+    # Read the question first (the input box stays pinned at the bottom wherever
+    # it is called), so the example buttons are gone as soon as one is asked.
+    question = (st.chat_input("Ask about a company, e.g. “Is Costco healthy?”", disabled=not can_ask)
+                or st.session_state.pop("pending", None))
+    if question and can_ask:
+        st.session_state.messages.append({"role": "user", "text": question})
 
-    st.title("📊 FinPulseAI")
+    header("Ask about the financial health of 12 US companies. Answers come from their SEC filings, "
+           "share prices and news, and every figure is checked.")
     if not st.session_state.messages:
-        st.markdown("Ask about a company's financial health in plain English. For example:")
-        for q in EXAMPLES:
-            if st.button(q):
+        st.markdown("**Try asking**")
+        cols = st.columns(2)
+        for i, q in enumerate(EXAMPLES):
+            if cols[i % 2].button(q, width="stretch", key=f"example-{i}"):
                 st.session_state.pending = q
                 st.rerun()
 
     for m in st.session_state.messages:
         show_message(m)
 
-    can_ask = daily.can_ask()
     if not can_ask:
         st.info("Today's AI budget is used up, so new questions are paused until tomorrow (UTC). "
-                "Saved verdict cards in the sidebar still work.")
-    question = st.chat_input("Ask about a company…", disabled=not can_ask) or st.session_state.pop("pending", None)
+                "Saved verdict cards in the sidebar still work.", icon=":material/schedule:")
     if question and can_ask:
-        st.session_state.messages.append({"role": "user", "text": question})
-        show_message(st.session_state.messages[-1])
-        with st.spinner("Checking the filings…"):
+        with st.spinner("Reading the filings…"):
             reply = answer(question, daily)
         st.session_state.messages.append(reply)
         show_message(reply)
-
 
 main()
