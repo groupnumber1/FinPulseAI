@@ -1,0 +1,41 @@
+# Look of the Streamlit apps (chat app and verdict lab). Streamlit reads this
+# from the folder it is started in: the repo root, or /app in Docker.
+
+[client]
+toolbarMode = "viewer"        # no Deploy button or developer menu for visitors
+showErrorDetails = "none"     # never show tracebacks on the public page
+
+[theme]
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+headingFont = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+headingFontWeights = 600
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+baseFontSize = 15
+baseRadius = "0.5rem"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#2251A8"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F5F9"
+textColor = "#16202E"
+linkColor = "#2251A8"
+borderColor = "#DCE1EA"
+chartCategoricalColors = ["#2251A8", "#C2410C", "#15803D", "#7C3AED"]
+
+[theme.light.sidebar]
+backgroundColor = "#F3F5F9"
+secondaryBackgroundColor = "#FFFFFF"
+
+[theme.dark]
+primaryColor = "#7AA2F7"
+backgroundColor = "#0F141C"
+secondaryBackgroundColor = "#18202B"
+textColor = "#E6EAF0"
+linkColor = "#8FB3FF"
+borderColor = "#2A3442"
+chartCategoricalColors = ["#7AA2F7", "#FB923C", "#4ADE80", "#C4B5FD"]
+
+[theme.dark.sidebar]
+backgroundColor = "#141A23"
+secondaryBackgroundColor = "#0F141C"

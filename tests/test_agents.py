@@ -4,6 +4,7 @@ bundle built from real Boeing figures.
 
 Run from the repo root:  uv run python -m unittest discover tests
 """
+import os
 import sys
 import threading
 import unittest
@@ -284,6 +285,28 @@ class Research(unittest.TestCase):
         self.assertIn("2025-11-01 to 2026-11-01", bundle.get("P1").label)
         self.assertTrue(any("risk-factor" in n for n in bundle.notes))
         self.assertTrue(any("news" in n for n in bundle.notes))
+
+
+class LangSmithSwitch(unittest.TestCase):
+    def test_traced_only_when_switched_on(self):
+        from agents.llm import anthropic_client
+        env = {"ANTHROPIC_API_KEY": "test", "LANGSMITH_API_KEY": "test"}
+        with mock.patch.dict(os.environ, {**env, "LANGSMITH_TRACING": ""}):
+            self.assertEqual(type(anthropic_client()).__module__.split(".")[0], "anthropic")
+        with mock.patch.dict(os.environ, {**env, "LANGSMITH_TRACING": "true"}):
+            client = anthropic_client()                       # no network until a call
+            self.assertTrue(hasattr(client.messages, "create"))
+            self.assertNotEqual(type(client.messages.create).__module__.split(".")[0], "anthropic")
+
+
+class PriceWindow(unittest.TestCase):
+    def test_one_year_is_252_trading_days_back_from_the_latest_close(self):
+        prices = [{"trade_date": f"d{i:03}", "adj_close_price": float(i + 1)} for i in range(300)]
+        with mock.patch.object(research.warehouse, "get_price_history", return_value=prices):
+            item = research._price_item("BA")
+        self.assertEqual(item["values"]["close_one_year_ago"], 300.0 - 252)   # same as lag(252) in the mart
+        self.assertAlmostEqual(item["values"]["return_1y"], 300 / 48 - 1)
+        self.assertIn("d047 to d299", item["label"])
 
 
 class FakeTable:

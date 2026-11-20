@@ -14,6 +14,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 # The company list (extract/companies.py reads it).
 COPY dbt/seeds ./dbt/seeds
+# The app's look (theme, fonts, no developer menu for visitors).
+COPY .streamlit ./.streamlit
 
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONPATH=/app/src \

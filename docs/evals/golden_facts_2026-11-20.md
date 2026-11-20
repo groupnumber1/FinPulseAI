@@ -2,21 +2,21 @@
 
 | Ticker | Data facts | Card facts | Rating | Verifier | Grounded points |
 |---|---:|---:|---|---|---:|
-| AAPL | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
-| MSFT | 2/2 | 1/1 | ✅ | ✅ | 9/9 (100%) |
-| INTC | 2/2 | 2/2 | ✅ | ✅ | 8/8 (100%) |
+| AAPL | 2/2 | 1/1 | ✅ | ✅ | 9/9 (100%) |
+| MSFT | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
+| INTC | 2/2 | 1/1 | ✅ | ✅ | 8/8 (100%) |
 | COST | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
 | TGT | 3/3 | 2/2 | ✅ | ✅ | 9/9 (100%) |
 | V | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
-| BA | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
-| DIS | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
-| PTON | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
-| CCL | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
+| BA | 2/2 | 2/2 | ✅ | ✅ | 8/8 (100%) |
+| DIS | 2/2 | 0/0 | ✅ | ✅ | 9/9 (100%) |
+| PTON | 2/2 | 1/1 | ✅ | ✅ | 9/9 (100%) |
+| CCL | 2/2 | 1/1 | ✅ | ✅ | 9/9 (100%) |
 | CVNA | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
 | W | 2/2 | 2/2 | ✅ | ✅ | 9/9 (100%) |
-| **Total** | **25/25** | **23/23** | **12/12** | **12/12** | **107/107 (100%)** |
+| **Total** | **25/25** | **18/18** | **12/12** | **12/12** | **106/106 (100%)** |
 
-Card facts count only financial figures cited for the matching field and fiscal quarter. Rating checks are scored separately. 2 golden financial fact(s) were not cited by the saved cards and are not included in the card-facts denominator.
+Card facts count only financial figures cited for the matching field and fiscal quarter. Rating checks are scored separately. 7 golden financial fact(s) were not cited by the saved cards and are not included in the card-facts denominator.
 
 ## Findings
 

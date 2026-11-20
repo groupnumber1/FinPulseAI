@@ -20,6 +20,17 @@ PRICE_PER_MTOK = {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_writ
 RUN_BUDGET_USD = float(os.getenv("AGENT_RUN_BUDGET_USD") or "0.25")
 
 
+def anthropic_client():
+    """A real Claude client. With LANGSMITH_TRACING=true (and LANGSMITH_API_KEY)
+    every call is also traced to LangSmith: prompt, answer, tokens, time."""
+    import anthropic  # only for real calls
+    client = anthropic.Anthropic()
+    if os.getenv("LANGSMITH_TRACING", "").lower() == "true":
+        from langsmith.wrappers import wrap_anthropic
+        client = wrap_anthropic(client)
+    return client
+
+
 class LLMError(RuntimeError):
     pass
 
@@ -91,8 +102,7 @@ class AnthropicLLM:
 
     def _get_client(self):
         if self._client is None:
-            import anthropic  # only for real calls
-            self._client = anthropic.Anthropic()
+            self._client = anthropic_client()
         return self._client
 
     def structured(self, *, role, system, evidence, task, schema, effort):

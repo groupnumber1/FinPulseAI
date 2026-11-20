@@ -42,6 +42,15 @@ class DailySpendCap(unittest.TestCase):
         self.assertEqual(self.spend.spent(), 0.0)
 
 
+class CardNumbers(unittest.TestCase):
+    def test_money_fits_a_third_of_the_card(self):
+        from view.cards import short_value
+        self.assertEqual([short_value("net_income", v) for v in (-116e6, 24.19e9, 9.5e9, 114.48e9)],
+                         ["-$116M", "$24.2B", "$9.50B", "$114B"])
+        self.assertEqual(short_value("net_margin", -0.0048), "-0.48%")
+        self.assertEqual(short_value("cash", None), "not reported")
+
+
 class AccessCode(unittest.TestCase):
     def test_right_code_only(self):
         with mock.patch.dict(os.environ, {"APP_ACCESS_CODE": "fin-2026"}):
@@ -112,6 +121,8 @@ class ChatPage(unittest.TestCase):
         self.assertIn("rated watch", text)
         self.assertIn("WATCH", text)                       # the card
         self.assertAlmostEqual(guard.DailySpend().spent(), 0.004)
+        labels = [b.label for b in self.at.button]
+        self.assertNotIn("Is Boeing financially healthy?", labels)   # examples gone once a question is asked
 
     def test_past_the_daily_cap_no_questions_are_sent(self):
         guard.DailySpend().add(0.95)

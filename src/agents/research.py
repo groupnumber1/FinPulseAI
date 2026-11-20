@@ -9,7 +9,8 @@ passage, N = news story. Every item carries its source URL.
 from tools import warehouse
 
 QUARTERS = 8          # two years: enough for year-over-year comparisons
-PRICE_DAYS = 365
+PRICE_DAYS = 400      # calendar days fetched: enough for a year of trading days even if prices lag
+YEAR_TRADING_DAYS = 252   # "1 year" as in the mart (fct_company_health.return_1y)
 NEWS_DAYS = 14
 NEWS_STORIES = 5
 PASSAGES_PER_QUERY = 2
@@ -48,6 +49,9 @@ def _price_item(ticker: str) -> dict | None:
     # Rows without a close are skipped before anything is read, so the label's
     # dates are the dates of the closes the values come from.
     prices = [p for p in warehouse.get_price_history(ticker, PRICE_DAYS) if p["adj_close_price"] is not None]
+    # The last 252 trading days, counted from the latest close (not from today),
+    # so return_1y matches the snapshot's return_1y the chat shows.
+    prices = prices[-(YEAR_TRADING_DAYS + 1):]
     closes = [p["adj_close_price"] for p in prices]
     if len(closes) < 2:
         return None
