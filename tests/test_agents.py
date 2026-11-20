@@ -286,6 +286,16 @@ class Research(unittest.TestCase):
         self.assertTrue(any("news" in n for n in bundle.notes))
 
 
+class PriceWindow(unittest.TestCase):
+    def test_one_year_is_252_trading_days_back_from_the_latest_close(self):
+        prices = [{"trade_date": f"d{i:03}", "adj_close_price": float(i + 1)} for i in range(300)]
+        with mock.patch.object(research.warehouse, "get_price_history", return_value=prices):
+            item = research._price_item("BA")
+        self.assertEqual(item["values"]["close_one_year_ago"], 300.0 - 252)   # same as lag(252) in the mart
+        self.assertAlmostEqual(item["values"]["return_1y"], 300 / 48 - 1)
+        self.assertIn("d047 to d299", item["label"])
+
+
 class FakeTable:
     """Stands in for AGENT_VERDICTS: records inserts, answers selects."""
 
