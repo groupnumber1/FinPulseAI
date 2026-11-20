@@ -77,7 +77,7 @@ compressed by two days, with saving verdicts still to do.
 | When | Focus | Milestone | Status |
 |---|---|---|---|
 | Nov 11 | Phase 0 merges, news pipeline (Tavily), step 1: the verdict pipeline | News for all 12 companies in Snowflake; "Analyze Boeing" produces a verified card | ✅ Done |
-| Nov 16–18 | Finish step 1: save verdicts in Snowflake (`AGENT_VERDICTS`, ✅ Nov 16); golden facts per company and the eval script (a good parallel task for a teammate) | A repeat request returns the saved card for free; one command prints the eval table | |
+| Nov 16–18 | Finish step 1: save verdicts in Snowflake (`AGENT_VERDICTS`, ✅ Nov 16); golden facts per company and the eval script (✅ Nov 19, Nithya) | A repeat request returns the saved card for free; one command prints the eval table | |
 | Nov 19–24 | Step 2: the chat agent (tools, `analyze_company`, scope rules, number check on answers, conversation memory, cost guards); the comparison tool if questions need it | A comparison, a risk and a news question each get cited answers in the terminal | |
 | Nov 25–29 | FastAPI `/chat`; the Streamlit chat app with verdict cards inline; the chat test set (~60 questions) (Thanksgiving Nov 26, plan lighter) | You can chat with the app; the test set scores numbers, citations and refusals | |
 | Nov 30 – Dec 3 | Voice prompt (Gradium), Docker Compose for the whole stack, **deploy to AWS EC2** (see Phase 6), DAG schedule, CI, final docs and architecture diagram | The app runs on EC2 behind an access code, the DAG refreshes data on its own, voice works | |
@@ -190,9 +190,9 @@ This phase is what separates a demo from a project you can defend.
 
 | ✓ | Item | Done when | Owner |
 |---|---|---|---|
-| [ ] | Golden set: per-company facts the verdict must get right (e.g. Intel's latest quarter has negative net income) | At least 2 facts for each of the 12 companies | |
-| [ ] | Eval script: run all 12 companies and score how many claims are grounded, plus the verifier pass rate | One command produces a results table | |
-| [ ] | Record the baseline scores, and re-run after every prompt change | Results saved under `docs/evals/` | |
+| [x] | Golden set: per-company facts the verdict must get right (e.g. Intel's latest quarter has negative net income) | At least 2 facts for each of the 12 companies | Nithya · 37 facts with SEC links in `evals/golden_facts.csv` |
+| [x] | Eval script: run all 12 companies and score how many claims are grounded, plus the verifier pass rate | One command produces a results table | Nithya · `evals/run_golden_facts.py`, free (no LLM calls) |
+| [x] | Record the baseline scores, and re-run after every prompt change | Results saved under `docs/evals/` | Nithya · baseline Nov 19 and Nov 20: 25/25 data facts, 23/23 card facts, 12/12 ratings, 107/107 grounded points |
 | [ ] | Chat test set: ~60 questions (single company, comparisons, risks, news, and 10+ that should be refused), each with what a correct answer must contain | Scored for correct numbers, citations and correct refusals; results table under `docs/evals/` | Shareena · 60 questions + scorer in `evals/` (free dry run works); first scored run pending (~$0.30) |
 | [ ] | Regression check from the Debate-or-Vote experiment: the 120 exact-answer questions (`presentation/questions*.json`), one tool-grounded agent each | Stays at 100%; a drop flags a data, tool or prompt bug. ~$0.40 per run | |
 

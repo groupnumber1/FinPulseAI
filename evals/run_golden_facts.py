@@ -1,7 +1,7 @@
 """Compare saved FinPulseAI verdicts and warehouse facts with SEC golden facts.
 
 Run from the repository root:
-    uv run --env-file .env python eval/run_eval.py
+    uv run --env-file .env python evals/run_golden_facts.py
 """
 import csv
 import json
@@ -20,7 +20,7 @@ from agents import research, verifier  # noqa: E402
 from agents.schemas import Verdict  # noqa: E402
 from extract.config import TICKERS  # noqa: E402
 
-FACTS_PATH = ROOT / "eval" / "golden_facts.csv"
+FACTS_PATH = ROOT / "evals" / "golden_facts.csv"
 REPORT_DIR = ROOT / "docs" / "evals"
 VERDICT_SCHEMA = "APP"
 CHECKS = {"value", "negative", "positive", "greater_than", "less_than", "not_rating", "rating_in"}

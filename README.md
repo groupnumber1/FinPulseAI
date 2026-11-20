@@ -216,9 +216,10 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 
 | What | Command | Needs |
 |---|---|---|
-| Unit tests (~115): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the chat page | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
+| Unit tests (~120): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the chat page, golden facts | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
 | Warehouse tests (120+) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
 | Retrieval check: 11 questions with known answers | `uv run --env-file .env python evals/retrieval_eval.py` | Snowflake |
+| Golden facts: 37 facts copied from the SEC filings (revenue, profit, acceptable rating) checked against the warehouse and the saved cards. Latest: 25/25 data, 23/23 card facts, 12/12 ratings, 107/107 grounded points | `uv run --env-file .env python evals/run_golden_facts.py` | Snowflake (free: no LLM calls) |
 | Chat test set: 60 questions (facts, trends, comparisons, risks, news, refusals) | `uv run --env-file .env python evals/run_chat_eval.py --yes` (without `--yes`: a free dry run) | Snowflake, Claude (~$0.30) |
 
 ---
@@ -247,7 +248,7 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 │   └── view/          Streamlit: chat_app.py (the product), verdict_lab.py, app.py (developer warehouse viewer, admin role: never deploy)
 ├── dbt/               staging → intermediate → marts, seeds (incl. the company registry), tests
 ├── tests/             unit tests (no credentials needed)
-├── evals/             retrieval check, chat test set and scorer
+├── evals/             retrieval check, golden facts, chat test set and scorers
 ├── docs/              design docs and roadmap
 ├── Dockerfile (Airflow), Dockerfile.app (chat app), docker-compose.yml
 ├── .github/workflows/ unit tests on every PR

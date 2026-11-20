@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "eval"))
+sys.path.insert(0, str(ROOT / "evals"))
 
 from agents.schemas import (  # noqa: E402
     EvidenceBundle,
@@ -15,7 +15,7 @@ from agents.schemas import (  # noqa: E402
     Point,
     Verdict,
 )
-from run_eval import (  # noqa: E402
+from run_golden_facts import (  # noqa: E402
     GoldenFact,
     check_card_fact,
     check_data_fact,
