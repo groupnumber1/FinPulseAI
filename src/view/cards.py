@@ -29,7 +29,7 @@ def short_value(field: str, value: float | None) -> str:
     figures for money ("-$116M", "$24.2B", "$9.50B"). Display only: the
     evidence the model sees keeps format_value's full precision."""
     if value is None:
-        return "not reported"
+        return "n/a"
     if field in ("revenue", "net_income", "cash"):
         for size, unit in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")):
             if abs(value) >= size:
@@ -72,7 +72,10 @@ def _metrics(evidence: dict) -> None:
     # Rows of 3: five in one row cut the numbers off ("$24.…") in the chat column.
     for row in (shown[:3], shown[3:]):
         for col, (label, hint, value, field) in zip(st.columns(3), row):
-            col.metric(label, short_value(field, value), help=hint, border=True)
+            col.metric(label, short_value(field, value), border=True,
+                       help=hint if value is not None else
+                       hint + " Not available for this quarter: not reported, or not meaningful "
+                              "(for example when equity is negative).")
     st.caption(f"Latest quarter: {esc(latest['label'])}, period ended {latest.get('as_of')}")
 
 
@@ -94,6 +97,13 @@ def price_chart(prices: list[dict]) -> None:
     st.altair_chart(chart, width="stretch")
     st.caption(f"Adjusted close from Yahoo Finance, {df['trade_date'].iloc[0]:%b %d, %Y} "
                f"to {df['trade_date'].iloc[-1]:%b %d, %Y}.")
+
+
+def card_title(v: dict) -> str:
+    """One line for a collapsed card: company, rating and confidence."""
+    label, color, icon = RATING[v["rating"]]
+    return (f"{esc(v['company'])} · {v['ticker']}  :{color}-badge[{icon} {label}]  "
+            f":gray-badge[{v['confidence'].capitalize()} confidence]")
 
 
 def show_card(v: dict, detail: bool = False, prices: list[dict] | None = None) -> None:
