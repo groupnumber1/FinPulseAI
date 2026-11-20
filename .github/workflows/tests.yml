@@ -1,0 +1,26 @@
+# Run the unit tests on every pull request and every push to main.
+# No secrets: Snowflake, the LLM and the news API are all mocked in tests/.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.13"
+          python-version: "3.11"
+      - name: Install dependencies (exactly uv.lock)
+        run: uv sync --frozen
+      - name: Unit tests
+        run: uv run python -m unittest discover tests

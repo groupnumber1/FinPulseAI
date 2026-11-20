@@ -13,13 +13,18 @@ through XCom.
 Run for a subset of companies with the `tickers` param, e.g. trigger with
 config {"tickers": ["AAPL"]}. Default is the full company universe.
 
+Schedule: PIPELINE_SCHEDULE in .env, a cron expression in UTC. Unset (the
+default, for laptops) means manual runs only, so unpausing the DAG never starts
+a 12-company run. The server sets "30 22 * * 1-5": weekdays at 22:30 UTC (5:30
+pm New York in winter), after the close and the 4:30 pm partial-bar cutoff in
+extract/market_data.py. News costs 1-3 Tavily credits per company per run.
+
 TODO:
-- Decide schedule (daily after market close?). Manual-only (schedule=None) while
-  the pipeline is being built, so unpausing doesn't start a 12-company run.
 - Consider dynamic task mapping (.expand) over tickers for per-ticker parallelism
   (cap SEC concurrency - see extract/http_client.py).
 """
 import logging
+import os
 from datetime import datetime, timedelta
 
 from airflow.sdk import Param, dag, get_current_context, task
@@ -51,7 +56,7 @@ def _finish(results: dict, errors: dict, what: str) -> dict:
 
 @dag(
     dag_id="finpulseai_ingestion",
-    schedule=None,
+    schedule=os.getenv("PIPELINE_SCHEDULE") or None,
     start_date=datetime(2026, 1, 1),
     catchup=False,
     # Every task is safe to re-run (extracts rewrite their CSVs, the load is a

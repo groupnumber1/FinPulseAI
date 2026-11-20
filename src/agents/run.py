@@ -2,9 +2,12 @@
 
     uv run --env-file .env python src/agents/run.py BA --evidence-only   # free: warehouse only
     uv run --env-file .env python src/agents/run.py BA                   # LLM calls (~$0.01-0.03)
+    uv run --env-file .env python src/agents/run.py BA --refresh         # ignore a saved verdict
 
 Every run with LLM calls is saved to data/runs/<TICKER>_<time>.json (see
-agents/runlog.py) and can be replayed in the Streamlit verdict lab.
+agents/runlog.py) and can be replayed in the Streamlit verdict lab. With
+SNOWFLAKE_VERDICT_ROLE set, verified verdicts are also saved in Snowflake and a
+repeat request returns the saved card for free (agents/verdict_store.py).
 """
 import argparse
 import sys
@@ -48,6 +51,8 @@ def main() -> int:
     ap.add_argument("ticker")
     ap.add_argument("--evidence-only", action="store_true",
                     help="print the evidence bundle and stop (no LLM calls, no cost)")
+    ap.add_argument("--refresh", action="store_true",
+                    help="run the pipeline even if a saved verdict is still valid")
     args = ap.parse_args()
 
     if args.evidence_only:
@@ -56,9 +61,19 @@ def main() -> int:
         print(f"\n{len(bundle.items)} evidence items", file=sys.stderr)
         return 0
 
+    from agents import verdict_store
     from agents.graph import stream
     from agents.llm import AnthropicLLM, Spend
     from agents.runlog import Run
+
+    key = verdict_store.key_for(args.ticker) if verdict_store.enabled() else None
+    if key and not args.refresh:
+        saved = verdict_store.find(key)
+        if saved:
+            print(card.render(verdict_store.verdict_of(saved)))
+            print(f"\nSaved verdict from {saved['started_at']} (filing {key.accession_no}); "
+                  "no LLM calls, $0. Use --refresh to run again.", file=sys.stderr)
+            return 0
 
     spend = Spend()
     run = Run(args.ticker, spend)
@@ -70,6 +85,11 @@ def main() -> int:
         run.error = f"{type(e).__name__}: {e}"
         print(f"✗ {run.error}", file=sys.stderr)
     path = run.save()
+    if key and run.state.get("verdict") and not run.error:
+        try:
+            print(f"Saved in Snowflake as {verdict_store.save(key, run.to_dict())}", file=sys.stderr)
+        except Exception as e:  # the card and the local record are still good
+            print(f"! Could not save the verdict in Snowflake: {type(e).__name__}: {e}", file=sys.stderr)
     if run.state.get("verdict"):
         print("\n" + card.render(run.state["verdict"]))
     print(f"\n{len(run.calls)} LLM calls, ${run.cost_usd:.4f}. Saved: {path}", file=sys.stderr)

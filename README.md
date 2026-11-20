@@ -74,8 +74,12 @@ cp .env.example .env
 | `SNOWFLAKE_*` | See step 2 |
 | `SNOWFLAKE_ANALYTICS_SCHEMA` | `ANALYTICS_<YOURNAME>`: your personal dbt schemas (step 4) |
 | `SNOWFLAKE_APP_ROLE` | `FINPULSEAI_APP_RO`: the read-only role the tools require (step 2) |
+| `SNOWFLAKE_VERDICT_ROLE` | `FINPULSEAI_VERDICT_RW`: saves and reuses verdict cards (step 2). Optional |
 | `ANTHROPIC_API_KEY` | Your Claude API key |
 | `TAVILY_API_KEY` | Optional |
+| `APP_ACCESS_CODE` | The code the chat app asks for. Required for the app: without it, the app stays closed |
+| `APP_DAILY_BUDGET_USD` | The chat app's Claude spend per day, all visitors together (default 1.00) |
+| `PIPELINE_SCHEDULE` | Leave blank locally (manual runs). The server uses `30 22 * * 1-5` |
 | `AIRFLOW_POSTGRES_USER`, `AIRFLOW_POSTGRES_PASSWORD` | Any values; Airflow's local metadata database |
 
 ### 2. Set up Snowflake
@@ -102,7 +106,7 @@ FinPulseAI connects with **key-pair authentication**. Some trial accounts create
    ALTER USER FINPULSEAI_SVC SET RSA_PUBLIC_KEY='<public key>';
    DESC USER FINPULSEAI_SVC;   -- HAS_KEYPAIR must be true
    ```
-4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas.
+4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas. Then run [src/load/create_verdict_store.sql](src/load/create_verdict_store.sql): the table of saved verdicts and a role that can only read and add rows to it.
 5. **Fill in `.env`:**
    ```
    SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME>        # Snowflake > Account details
@@ -112,6 +116,7 @@ FinPulseAI connects with **key-pair authentication**. Some trial accounts create
    SNOWFLAKE_WAREHOUSE=FINPULSEAI_WH
    SNOWFLAKE_DATABASE=FINPULSEAI
    SNOWFLAKE_APP_ROLE=FINPULSEAI_APP_RO
+   SNOWFLAKE_VERDICT_ROLE=FINPULSEAI_VERDICT_RW
    ```
    Inside the Airflow container, `docker-compose.yml` mounts the key and overrides the path, so keep the key at the repo root.
 
@@ -149,9 +154,14 @@ uv run --env-file .env python src/agents/run.py BA --evidence-only
 
 # Full run: ~35 s and ~$0.02, capped per run by AGENT_RUN_BUDGET_USD (default $0.25)
 uv run --env-file .env python src/agents/run.py BA
+
+# Ignore a saved verdict and run again
+uv run --env-file .env python src/agents/run.py BA --refresh
 ```
 
 Each run prints its steps as they finish, then the verdict card, and saves a record (verdict, every LLM call's tokens, cost and latency, prompt versions) to `data/runs/`.
+
+**Saved verdicts:** verified cards are also saved in Snowflake (`FINPULSEAI.APP.AGENT_VERDICTS`), and a repeat request returns the saved card in seconds for $0. A saved card is reused only while the company's latest filing, the prompts, the model and the marts schema are unchanged, and for at most 7 days, because the news and prices in it age.
 
 **Verdict lab:** a Streamlit page that shows each step of a run: evidence, both cases, the five Judge votes, the number check, the card, and cost. It also replays saved runs for free.
 
@@ -159,7 +169,23 @@ Each run prints its steps as they finish, then the verdict card, and saves a rec
 uv run --env-file .env streamlit run src/view/verdict_lab.py
 ```
 
-### 6. Use the tools from an MCP client (optional)
+### 6. Chat with it
+
+```bash
+# In the terminal (~$0.003-0.01 per answer; a saved verdict card is free)
+uv run --env-file .env python src/agents/chat_cli.py
+
+# The chat app: http://localhost:8501 (asks for APP_ACCESS_CODE from .env)
+uv run --env-file .env streamlit run src/view/chat_app.py
+```
+
+One Claude agent answers with the warehouse tools and cites its sources; "is X healthy?" shows the verdict card in the chat. Before an answer is shown, code checks that every number and link in it came from a tool result. The agent rewrites once if not, and anything still unmatched is flagged on screen. It covers only the companies in the registry, gives no buy/sell advice and makes no price predictions.
+
+The app is invite-only and capped: nobody gets in without `APP_ACCESS_CODE`, and past `APP_DAILY_BUDGET_USD` (default $1/day, all visitors together) it stops making LLM calls and shows saved verdict cards only.
+
+To run the app in Docker with the rest of the stack: `docker compose up -d --build app`.
+
+### 7. Use the tools from an MCP client (optional)
 
 ```json
 { "mcpServers": { "finpulseai-warehouse": {
@@ -190,9 +216,11 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 
 | What | Command | Needs |
 |---|---|---|
-| Unit tests (~90): tools, news, registry, agents, verifier, voting, spend cap | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked |
+| Unit tests (~120): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the chat page, golden facts | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
 | Warehouse tests (120+) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
 | Retrieval check: 11 questions with known answers | `uv run --env-file .env python evals/retrieval_eval.py` | Snowflake |
+| Golden facts: 37 facts copied from the SEC filings (revenue, profit, acceptable rating) checked against the warehouse and the saved cards. Latest: 25/25 data, 23/23 card facts, 12/12 ratings, 107/107 grounded points | `uv run --env-file .env python evals/run_golden_facts.py` | Snowflake (free: no LLM calls) |
+| Chat test set: 60 questions (facts, trends, comparisons, risks, news, refusals) | `uv run --env-file .env python evals/run_chat_eval.py --yes` (without `--yes`: a free dry run) | Snowflake, Claude (~$0.30) |
 
 ---
 
@@ -201,7 +229,8 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 - **Claude:** about $0.02 and 35 s per verdict with Claude Haiku 5.5. Every run has a spending cap; parallel calls reserve their cost before they start. Set a spend limit in the Anthropic console, and keep auto-reload off.
 - **Tavily:** 12–20 credits per daily run (1 per company, plus backup searches only when needed).
 - **Snowflake:** an X-Small warehouse that suspends after 60 s. A full development cycle has used about $12 of trial credit.
-- **Least privilege:** the agent tools refuse to run without the read-only role, and the model can never run arbitrary SQL (inputs are validated, values are bind parameters).
+- **The chat app:** an access code, a daily spend cap for all visitors together, and a $0.05 cap per question.
+- **Least privilege:** the agent tools refuse to run without the read-only role, saved verdicts are written by a role that can only add rows to one table, and the model can never run arbitrary SQL (inputs are validated, values are bind parameters).
 - **Secrets** live only in `.env` and `snowflake_rsa_key.p8`, both gitignored. Never commit them or paste them into issues or chat.
 
 ---
@@ -215,13 +244,14 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 │   ├── validate/      schema, coverage and freshness checks
 │   ├── load/          Snowflake MERGE loader, RAW table and read-only role SQL
 │   ├── tools/         read-only warehouse tools + MCP server
-│   ├── agents/        verdict pipeline: research, prompts/, graph, verifier, LLM wrapper, run records
-│   └── view/          Streamlit apps (verdict_lab.py; app.py is the older warehouse viewer)
+│   ├── agents/        verdict pipeline (research, graph, verifier), chat agent, saved verdicts, app limits, prompts/
+│   └── view/          Streamlit: chat_app.py (the product), verdict_lab.py, app.py (developer warehouse viewer, admin role: never deploy)
 ├── dbt/               staging → intermediate → marts, seeds (incl. the company registry), tests
 ├── tests/             unit tests (no credentials needed)
-├── evals/             retrieval evaluation
+├── evals/             retrieval check, golden facts, chat test set and scorers
 ├── docs/              design docs and roadmap
-├── Dockerfile, docker-compose.yml
+├── Dockerfile (Airflow), Dockerfile.app (chat app), docker-compose.yml
+├── .github/workflows/ unit tests on every PR
 └── pyproject.toml, uv.lock
 ```
 

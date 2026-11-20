@@ -1,4 +1,5 @@
-# FinPulseAI - local stack: Airflow for the ingestion pipeline.
+# FinPulseAI - the whole stack: Airflow for the ingestion pipeline, and the
+# chat app (http://localhost:8501).
 # Snowflake is remote (credentials from .env). Postgres below is ONLY Airflow's
 # metadata DB - it is not the data warehouse.
 #
@@ -68,6 +69,30 @@ services:
     depends_on:
       airflow-db:
         condition: service_healthy
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    env_file: .env
+    environment:
+      FINPULSEAI_DATA_DIR: /app/data
+      SNOWFLAKE_PRIVATE_KEY_PATH: /app/snowflake_rsa_key.p8
+      # .env sets ACCOUNTADMIN for the loader; the app never needs it. Any
+      # connection that doesn't name a role gets the read-only one instead.
+      SNOWFLAKE_ROLE: ${SNOWFLAKE_APP_ROLE:?set SNOWFLAKE_APP_ROLE in .env}
+    ports:
+      # Local: the app on 8501. On the server, only the HTTPS proxy is public
+      # (docs/roadmap.md, Phase 6), so bind this to 127.0.0.1 there.
+      - "${APP_BIND:-0.0.0.0}:8501:8501"
+    volumes:
+      - ./data:/app/data                   # saved runs, today's spend, the embedding model
+      - ./snowflake_rsa_key.p8:/app/snowflake_rsa_key.p8:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 30s
+      retries: 3
 
 volumes:
   airflow-db-data:
