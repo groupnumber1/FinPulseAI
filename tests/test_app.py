@@ -14,7 +14,7 @@ from unittest import mock
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
 
-from agents import chat, guard, verdict_store  # noqa: E402
+from agents import chat, guard, users, verdict_store  # noqa: E402
 from test_agents import ScriptedLLM, run, verdict  # noqa: E402
 from tools import warehouse  # noqa: E402
 
@@ -48,7 +48,7 @@ class CardNumbers(unittest.TestCase):
         self.assertEqual([short_value("net_income", v) for v in (-116e6, 24.19e9, 9.5e9, 114.48e9)],
                          ["-$116M", "$24.2B", "$9.50B", "$114B"])
         self.assertEqual(short_value("net_margin", -0.0048), "-0.48%")
-        self.assertEqual(short_value("cash", None), "not reported")
+        self.assertEqual(short_value("debt_to_equity", None), "n/a")
 
 
 class AccessCode(unittest.TestCase):
@@ -86,7 +86,9 @@ class ChatPage(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp())
         real = guard.DailySpend
         patches = [
-            mock.patch.dict(os.environ, {"APP_ACCESS_CODE": "fin-2026", "SNOWFLAKE_VERDICT_ROLE": ""}),
+            mock.patch.dict(os.environ, {"APP_ACCESS_CODE": "fin-2026", "SNOWFLAKE_VERDICT_ROLE": "",
+                                         "GRADIUM_API_KEY": "", "APP_SESSION_SECRET": "s" * 40}),
+            mock.patch.object(users, "USERS_FILE", self.dir / "users.json"),   # no accounts: the code
             mock.patch.object(chat, "ChatSession", FakeSession),
             mock.patch.object(guard, "DailySpend", lambda: real(budget_usd=1.0, folder=self.dir)),
             mock.patch.object(warehouse, "get_price_history",
@@ -123,6 +125,91 @@ class ChatPage(unittest.TestCase):
         self.assertAlmostEqual(guard.DailySpend().spent(), 0.004)
         labels = [b.label for b in self.at.button]
         self.assertNotIn("Is Boeing financially healthy?", labels)   # examples gone once a question is asked
+
+    def test_mic_is_in_the_chat_box_only_when_gradium_is_set_up(self):
+        self.enter()
+        self.assertFalse(self.at.chat_input[0].proto.accept_audio)
+        with mock.patch.dict(os.environ, {"GRADIUM_API_KEY": "test-key"}):
+            self.at.run()
+            self.assertTrue(self.at.chat_input[0].proto.accept_audio)
+
+    def test_transcript_lands_in_the_chat_box_and_is_not_sent(self):
+        with mock.patch.dict(os.environ, {"GRADIUM_API_KEY": "test-key"}):
+            self.enter()
+            self.at.session_state["prefill"] = "is Boeing healthy"        # what the mic heard
+            self.at.run()
+            self.assertFalse(self.at.exception)
+            self.assertEqual(self.at.chat_input[0].proto.value, "is Boeing healthy")
+            self.assertEqual(FakeSession.asked, [])                       # waits for Enter
+            self.at.chat_input[0].set_value("Is Boeing healthy?").run()   # edited, then sent
+        self.assertEqual(FakeSession.asked, ["Is Boeing healthy?"])
+
+    def test_many_cards_are_collapsed_riskiest_first(self):
+        def many(self, question):
+            FakeSession.asked.append(question)
+            cards = []
+            for rating, company in (("healthy", "Apple"), ("at_risk", "Boeing"), ("watch", "Intel")):
+                v, _ = run(ScriptedLLM([verdict(rating)] * 5))
+                v.company = company
+                cards.append(v)
+            return chat.Answer(text="Boeing is the only one at risk.", verdicts=cards, calls=[],
+                               tool_calls=[{"name": "analyze_company", "input": {}}])
+        with mock.patch.object(FakeSession, "ask", many):
+            self.enter()
+            self.at.chat_input[0].set_value("Which companies are risky?").run()
+        self.assertFalse(self.at.exception)
+        titles = [e.label for e in self.at.expander if "badge" in e.label]
+        self.assertEqual(len(titles), 3)
+        self.assertIn("Boeing", titles[0])                       # riskiest first
+
+    def test_accounts_sign_in_and_stay_signed_in_after_a_reload(self):
+        users.add("shareena", "correct horse battery")
+        self.at.run()
+        self.at.text_input[0].input("shareena")
+        self.at.text_input[1].input("wrong password!!")
+        self.at.button[0].click().run()
+        self.assertIn("isn't right", self.at.error[0].value)
+        self.at.text_input[1].input("correct horse battery")
+        self.at.button[0].click().run()
+        self.assertEqual(len(self.at.chat_input), 1)
+        token = self.at.query_params["s"]
+        token = token[0] if isinstance(token, list) else token
+
+        from streamlit.testing.v1 import AppTest                        # a reload = a new session
+        again = AppTest.from_file(str(SRC / "view" / "chat_app.py"), default_timeout=30)
+        again.query_params["s"] = token
+        again.run()
+        self.assertEqual(len(again.chat_input), 1)
+        next(b for b in again.button if b.label == "Sign out").click().run()
+        self.assertEqual(len(again.chat_input), 0)                      # back to the sign-in page
+
+    def sign_in(self, name, password):
+        self.at.run()
+        self.at.text_input[0].input(name)
+        self.at.text_input[1].input(password)
+        self.at.button[0].click().run()
+
+    def test_only_admins_see_manage_users(self):
+        users.add("shareena", "correct horse battery")
+        users.add("nithya", "another long password")
+        with mock.patch.dict(os.environ, {"APP_ADMINS": "shareena"}):
+            self.sign_in("nithya", "another long password")
+            self.assertNotIn("Manage users", [b.label for b in self.at.button])
+            self.assertFalse(users.is_admin("nithya"))
+            self.assertTrue(users.is_admin("shareena"))
+
+    def test_admin_adds_a_user_with_a_generated_password(self):
+        users.add("shareena", "correct horse battery")
+        with mock.patch.dict(os.environ, {"APP_ADMINS": "shareena"}):
+            self.sign_in("shareena", "correct horse battery")
+            next(b for b in self.at.button if b.label == "Manage users").click().run()
+            self.assertFalse(self.at.exception)
+            next(t for t in self.at.text_input if t.label == "Username").input("anusha")
+            next(b for b in self.at.button if b.label == "Add user").click().run()
+            self.assertFalse(self.at.exception)
+        self.assertIn("anusha", dict(users.list_users()))
+        generated = self.at.code[0].value                      # shown once to the admin
+        self.assertEqual(users.check("anusha", generated), "anusha")
 
     def test_past_the_daily_cap_no_questions_are_sent(self):
         guard.DailySpend().add(0.95)
