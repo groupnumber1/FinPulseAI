@@ -254,7 +254,7 @@ class Costs(unittest.TestCase):
 
 class Prompts(unittest.TestCase):
     def test_every_prompt_file_has_a_version(self):
-        self.assertEqual(set(prompts.versions()), {"system", "bull", "bear", "judge", "revise"})
+        self.assertEqual(set(prompts.versions()), {"system", "bull", "bear", "judge", "revise", "chat"})
 
     def test_evidence_renders_identically_every_time(self):
         self.assertEqual(prompts.render_evidence(EvidenceBundle(**BUNDLE)), prompts.render_evidence(EVIDENCE))
@@ -355,8 +355,13 @@ class VerdictStore(unittest.TestCase):
 
     def test_prompt_hash_follows_prompt_versions(self):
         before = verdict_store.prompt_hash()
-        with mock.patch.object(verdict_store.prompts, "versions", return_value={"judge": "v99"}):
+        real = prompts.load
+        with mock.patch.object(verdict_store.prompts, "load",
+                               side_effect=lambda n: ("", "v99") if n == "judge" else real(n)):
             self.assertNotEqual(verdict_store.prompt_hash(), before)
+        with mock.patch.object(verdict_store.prompts, "load",
+                               side_effect=lambda n: ("", "v99") if n == "chat" else real(n)):
+            self.assertEqual(verdict_store.prompt_hash(), before)   # the chat prompt doesn't count
         self.assertEqual(verdict_store.prompt_hash(), before)
 
     def test_disabled_without_the_role(self):

@@ -77,6 +77,9 @@ cp .env.example .env
 | `SNOWFLAKE_VERDICT_ROLE` | `FINPULSEAI_VERDICT_RW`: saves and reuses verdict cards (step 2). Optional |
 | `ANTHROPIC_API_KEY` | Your Claude API key |
 | `TAVILY_API_KEY` | Optional |
+| `APP_ACCESS_CODE` | The code the chat app asks for. Required for the app: without it, the app stays closed |
+| `APP_DAILY_BUDGET_USD` | The chat app's Claude spend per day, all visitors together (default 1.00) |
+| `PIPELINE_SCHEDULE` | Leave blank locally (manual runs). The server uses `30 22 * * 1-5` |
 | `AIRFLOW_POSTGRES_USER`, `AIRFLOW_POSTGRES_PASSWORD` | Any values; Airflow's local metadata database |
 
 ### 2. Set up Snowflake
@@ -166,7 +169,23 @@ Each run prints its steps as they finish, then the verdict card, and saves a rec
 uv run --env-file .env streamlit run src/view/verdict_lab.py
 ```
 
-### 6. Use the tools from an MCP client (optional)
+### 6. Chat with it
+
+```bash
+# In the terminal (~$0.003-0.01 per answer; a saved verdict card is free)
+uv run --env-file .env python src/agents/chat_cli.py
+
+# The chat app: http://localhost:8501 (asks for APP_ACCESS_CODE from .env)
+uv run --env-file .env streamlit run src/view/chat_app.py
+```
+
+One Claude agent answers with the warehouse tools and cites its sources; "is X healthy?" shows the verdict card in the chat. Before an answer is shown, code checks that every number and link in it came from a tool result. The agent rewrites once if not, and anything still unmatched is flagged on screen. It covers only the companies in the registry, gives no buy/sell advice and makes no price predictions.
+
+The app is invite-only and capped: nobody gets in without `APP_ACCESS_CODE`, and past `APP_DAILY_BUDGET_USD` (default $1/day, all visitors together) it stops making LLM calls and shows saved verdict cards only.
+
+To run the app in Docker with the rest of the stack: `docker compose up -d --build app`.
+
+### 7. Use the tools from an MCP client (optional)
 
 ```json
 { "mcpServers": { "finpulseai-warehouse": {
@@ -197,9 +216,10 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 
 | What | Command | Needs |
 |---|---|---|
-| Unit tests (~90): tools, news, registry, agents, verifier, voting, spend cap | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked |
+| Unit tests (~115): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the chat page | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
 | Warehouse tests (120+) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
 | Retrieval check: 11 questions with known answers | `uv run --env-file .env python evals/retrieval_eval.py` | Snowflake |
+| Chat test set: 60 questions (facts, trends, comparisons, risks, news, refusals) | `uv run --env-file .env python evals/run_chat_eval.py --yes` (without `--yes`: a free dry run) | Snowflake, Claude (~$0.30) |
 
 ---
 
@@ -208,7 +228,8 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 - **Claude:** about $0.02 and 35 s per verdict with Claude Haiku 5.5. Every run has a spending cap; parallel calls reserve their cost before they start. Set a spend limit in the Anthropic console, and keep auto-reload off.
 - **Tavily:** 12–20 credits per daily run (1 per company, plus backup searches only when needed).
 - **Snowflake:** an X-Small warehouse that suspends after 60 s. A full development cycle has used about $12 of trial credit.
-- **Least privilege:** the agent tools refuse to run without the read-only role, and the model can never run arbitrary SQL (inputs are validated, values are bind parameters).
+- **The chat app:** an access code, a daily spend cap for all visitors together, and a $0.05 cap per question.
+- **Least privilege:** the agent tools refuse to run without the read-only role, saved verdicts are written by a role that can only add rows to one table, and the model can never run arbitrary SQL (inputs are validated, values are bind parameters).
 - **Secrets** live only in `.env` and `snowflake_rsa_key.p8`, both gitignored. Never commit them or paste them into issues or chat.
 
 ---
@@ -222,13 +243,14 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 │   ├── validate/      schema, coverage and freshness checks
 │   ├── load/          Snowflake MERGE loader, RAW table and read-only role SQL
 │   ├── tools/         read-only warehouse tools + MCP server
-│   ├── agents/        verdict pipeline: research, prompts/, graph, verifier, LLM wrapper, run records
-│   └── view/          Streamlit apps (verdict_lab.py; app.py is the older warehouse viewer)
+│   ├── agents/        verdict pipeline (research, graph, verifier), chat agent, saved verdicts, app limits, prompts/
+│   └── view/          Streamlit: chat_app.py (the product), verdict_lab.py, app.py (developer warehouse viewer, admin role: never deploy)
 ├── dbt/               staging → intermediate → marts, seeds (incl. the company registry), tests
 ├── tests/             unit tests (no credentials needed)
-├── evals/             retrieval evaluation
+├── evals/             retrieval check, chat test set and scorer
 ├── docs/              design docs and roadmap
-├── Dockerfile, docker-compose.yml
+├── Dockerfile (Airflow), Dockerfile.app (chat app), docker-compose.yml
+├── .github/workflows/ unit tests on every PR
 └── pyproject.toml, uv.lock
 ```
 

@@ -24,7 +24,7 @@ Add `SNOWFLAKE_VERDICT_ROLE=FINPULSEAI_VERDICT_RW` to `.env` (reads the saved
 cards). A "not authorized" error means the role needs granting to your
 Snowflake user: ask Shareena.
 
-## 1. `eval/golden_facts.csv`
+## 1. `evals/golden_facts.csv`
 
 At least 2 facts per company (3–4 is better), for all 12 companies.
 
@@ -59,9 +59,9 @@ How to find the facts:
 4. If our data and the filing disagree, note it and report it. Don't change
    the pipeline.
 
-## 2. `eval/run_eval.py`
+## 2. `evals/run_golden_facts.py`
 
-`uv run --env-file .env python eval/run_eval.py`
+`uv run --env-file .env python evals/run_golden_facts.py`
 
 1. Reads the golden facts.
 2. **Data check:** `tools.warehouse.get_financial_history(ticker, 8)`, the row
@@ -83,7 +83,7 @@ How to find the facts:
 
 ## Rules
 
-1. Only add new files: `eval/`, `docs/evals/`, `tests/test_eval.py`. Don't
+1. Only add new files: `evals/`, `docs/evals/`, `tests/test_eval.py`. Don't
    edit `src/agents/`, the prompts, `README.md` or `docs/roadmap.md` (a prompt
    change also stops every saved card from being reused). Ask Shareena
    instead.

@@ -26,6 +26,9 @@ from agents.schemas import Verdict
 
 TABLE = "FINPULSEAI.APP.AGENT_VERDICTS"
 MAX_AGE_DAYS = 7
+# Only the prompts the verdict pipeline uses: editing the chat prompt must not
+# throw away every saved card.
+VERDICT_PROMPTS = ("system", "bull", "bear", "judge", "revise")
 
 _lock = threading.Lock()
 _conn = None
@@ -41,7 +44,7 @@ class Key:
 
 
 def prompt_hash() -> str:
-    versions = json.dumps(prompts.versions(), sort_keys=True)
+    versions = json.dumps({name: prompts.load(name)[1] for name in VERDICT_PROMPTS}, sort_keys=True)
     return hashlib.sha256(versions.encode()).hexdigest()[:16]
 
 
@@ -138,3 +141,31 @@ def save(key: Key, record: dict) -> str:
 
 def verdict_of(record: dict) -> Verdict:
     return Verdict.model_validate(record["verdict"])
+
+
+def get_or_run(ticker: str, refresh: bool = False, llm_factory=None) -> tuple[Verdict, float, bool]:
+    """(verdict, cost in USD, whether it was a saved one) for one ticker: the
+    saved verdict when one is valid, otherwise a new pipeline run (~$0.02,
+    capped per run), saved locally and, when the store is enabled, in
+    Snowflake. Raises what the pipeline raises (e.g. VerificationFailed)."""
+    from agents.graph import stream
+    from agents.llm import AnthropicLLM, Spend
+    from agents.runlog import Run
+
+    key = key_for(ticker) if enabled() else None
+    if key and not refresh and (saved := find(key)):
+        return verdict_of(saved), 0.0, True
+    spend = Spend()
+    run = Run(ticker, spend)
+    llm = llm_factory(spend) if llm_factory else AnthropicLLM(spend)
+    try:
+        for node, update in stream(ticker, llm):
+            run.add(node, update)
+    except Exception as e:
+        run.error = f"{type(e).__name__}: {e}"
+        run.save()
+        raise
+    run.save()
+    if key:
+        save(key, run.to_dict())
+    return run.state["verdict"], run.cost_usd, False

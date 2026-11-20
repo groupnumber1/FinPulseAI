@@ -20,23 +20,14 @@ from agents import runlog  # noqa: E402
 from agents.llm import RUN_BUDGET_USD  # noqa: E402
 from agents.run import describe  # noqa: E402
 from extract.config import TICKERS  # noqa: E402
+from view.cards import RATING, esc, points  # noqa: E402
+from view.cards import show_card as show_verdict_card  # noqa: E402
 
 st.set_page_config(page_title="FinPulseAI verdict lab", layout="wide")
-RATING = {"healthy": ("HEALTHY", "green"), "watch": ("WATCH", "orange"), "at_risk": ("AT RISK", "red")}
 
 
-def esc(text: str) -> str:
-    """Streamlit renders "$...$" as LaTeX, and verdicts are full of dollar amounts."""
-    return (text or "").replace("$", "\\$")
-
-
-def _points(points: list[dict], evidence: dict) -> None:
-    for p in points:
-        refs = " ".join(f"`{e}`" for e in p["evidence_ids"])
-        st.markdown(f"- {esc(p['text'])} {refs}")
-        if p["figures"]:
-            st.caption("  figures: " + "; ".join(
-                f"{esc(f['as_written'])} ← {f['evidence_id']}.{f['field']}" for f in p["figures"]))
+def _points(pts: list[dict], evidence: dict) -> None:
+    points(pts, evidence, detail=True)
 
 
 def show_evidence(ev: dict) -> None:
@@ -85,36 +76,8 @@ def show_check(run: dict) -> None:
 
 
 def show_card(v: dict) -> None:
-    label, color = RATING[v["rating"]]
-    agree = v["votes"].get(v["rating"], 0)
     st.subheader("5 · Verdict card")
-    with st.container(border=True):
-        st.markdown(f"### {v['company']} ({v['ticker']})  :{color}[**{label}**]")
-        st.caption(f"Confidence: {v['confidence']} · {agree} of {sum(v['votes'].values())} Judge samples agree"
-                   + (f" · {v['attempts']} revision(s)" if v["attempts"] else ""))
-        j = v["verdict"]
-        st.markdown(f"**{esc(j['headline'])}**")
-        st.markdown(esc(j["summary"]))
-        st.markdown("**Why**")
-        _points(j["key_points"], v["evidence"])
-        left, right = st.columns(2)
-        with left:
-            st.markdown("**🐂 Bull**")
-            _points(j["bull_points"], v["evidence"])
-        with right:
-            st.markdown("**🐻 Bear**")
-            _points(j["bear_points"], v["evidence"])
-        if j["caveats"]:
-            st.markdown("**Caveats**")
-            for c in j["caveats"]:
-                st.markdown(f"- {esc(c)}")
-        cited = {e for p in j["key_points"] + j["bull_points"] + j["bear_points"] for e in p["evidence_ids"]}
-        items = {i["id"]: i for i in v["evidence"]["items"]}
-        st.markdown("**Sources**")
-        for e in sorted(cited & set(items), key=lambda e: (e[0], int(e[1:]))):
-            src = items[e]["source"]
-            link = f"[{esc(items[e]['label'])}]({src})" if src.startswith("http") else esc(items[e]["label"])
-            st.markdown(f"- `{e}` {link}")
+    show_verdict_card(v, detail=True)
 
 
 def show_costs(run: dict) -> None:
