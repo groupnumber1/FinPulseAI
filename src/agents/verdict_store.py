@@ -78,21 +78,43 @@ def _connection():
         return _conn
 
 
+def _reset_connection() -> None:
+    global _conn
+    with _lock:
+        if _conn is not None:
+            try:
+                _conn.close()
+            except Exception:
+                pass
+        _conn = None
+
+
+def _run(sql: str, params: dict, fetch: bool):
+    """Run one statement. A connection left idle for hours (the app) gets
+    "session expired" from Snowflake: log in again and retry once, as the
+    warehouse tools do."""
+    from tools.warehouse import _SESSION_EXPIRED
+
+    for attempt in (1, 2):
+        cur = _connection().cursor()
+        try:
+            cur.execute(sql, params)
+            return cur.fetchall() if fetch else None
+        except Exception as e:
+            if attempt == 1 and getattr(e, "errno", None) in _SESSION_EXPIRED:
+                _reset_connection()
+                continue
+            raise
+        finally:
+            cur.close()
+
+
 def _fetch(sql: str, params: dict) -> list[tuple]:
-    cur = _connection().cursor()
-    try:
-        cur.execute(sql, params)
-        return cur.fetchall()
-    finally:
-        cur.close()
+    return _run(sql, params, fetch=True)
 
 
 def _execute(sql: str, params: dict) -> None:
-    cur = _connection().cursor()
-    try:
-        cur.execute(sql, params)
-    finally:
-        cur.close()
+    _run(sql, params, fetch=False)
 
 
 def _params(key: Key) -> dict:

@@ -131,9 +131,10 @@ def _connection():
         return _conn
 
 
-# Snowflake: "Authentication token has expired". A connection left idle for
-# hours (a long-running MCP server or Streamlit app) gets this.
-_SESSION_EXPIRED = 390114
+# Snowflake: "Authentication token has expired" (390114) or "Your session has
+# expired" (390112). A connection left idle for hours (a long-running MCP
+# server or Streamlit app) gets one of these.
+_SESSION_EXPIRED = (390112, 390114)
 
 
 def _reset_connection():
@@ -155,7 +156,7 @@ def _query(sql: str, params: dict) -> list[dict]:
             columns = [c[0].lower() for c in cur.description]
             return [{c: _jsonable(v) for c, v in zip(columns, row)} for row in cur.fetchall()]
         except Exception as e:
-            if attempt == 1 and getattr(e, "errno", None) == _SESSION_EXPIRED:
+            if attempt == 1 and getattr(e, "errno", None) in _SESSION_EXPIRED:
                 _reset_connection()  # log in again and retry once
                 continue
             raise
