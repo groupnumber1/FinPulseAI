@@ -185,6 +185,17 @@ class ExpiredSession(unittest.TestCase):
             self.assertEqual(warehouse._query("select 1", {}), [{"ticker": "AAPL"}])
         reset.assert_called_once()
 
+    def test_the_saved_verdict_store_reconnects_too(self):
+        from agents import verdict_store
+        for code in (390112, 390114):
+            expired = Exception("Your session has expired.")
+            expired.errno = code
+            stale, fresh = self._connection(expired), self._connection()
+            with mock.patch.object(verdict_store, "_connection", side_effect=[stale, fresh]), \
+                    mock.patch.object(verdict_store, "_reset_connection") as reset:
+                self.assertEqual(verdict_store._fetch("select 1", {}), [("AAPL",)])
+            reset.assert_called_once()
+
     def test_other_errors_are_not_retried(self):
         broken = self._connection(RuntimeError("syntax error"))
         with mock.patch.object(warehouse, "_connection", return_value=broken), \
