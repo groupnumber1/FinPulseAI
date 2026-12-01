@@ -18,5 +18,6 @@ dependencies = [
     "fastembed>=0.9.1",
     "langgraph>=1.2.20",
     "anthropic>=2.8.0",
+    "fastapi>=0.115",
 ]
 # TODO: pin versions once the team agrees on them.

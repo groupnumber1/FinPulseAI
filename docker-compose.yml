@@ -66,33 +66,53 @@ services:
       - ./data:/opt/airflow/data          # extracted files land here
       - ./snowflake_rsa_key.p8:/opt/airflow/snowflake_rsa_key.p8:ro
       - ./dbt:/opt/airflow/dbt
+      - ./evals:/opt/airflow/evals:ro    # golden facts checked after dbt
     depends_on:
       airflow-db:
         condition: service_healthy
 
   app:
+    # The chat app: a frontend only. It talks to the API service over the
+    # Docker network and holds no secrets (no .env, no Snowflake key).
     build:
       context: .
       dockerfile: Dockerfile.app
-    env_file: .env
     environment:
-      FINPULSEAI_DATA_DIR: /app/data
-      SNOWFLAKE_PRIVATE_KEY_PATH: /app/snowflake_rsa_key.p8
-      # .env sets ACCOUNTADMIN for the loader; the app never needs it. Any
-      # connection that doesn't name a role gets the read-only one instead.
-      SNOWFLAKE_ROLE: ${SNOWFLAKE_APP_ROLE:?set SNOWFLAKE_APP_ROLE in .env}
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
     ports:
       # Local: the app on 8501. On the server, only the HTTPS proxy is public
       # (docs/roadmap.md, Phase 6), so bind this to 127.0.0.1 there.
       - "${APP_BIND:-0.0.0.0}:8501:8501"
-    volumes:
-      - ./data:/app/data                   # saved runs, today's spend, the embedding model
-      - ./snowflake_rsa_key.p8:/app/snowflake_rsa_key.p8:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
       interval: 30s
       retries: 3
 
+  api:
+    # The backend API (src/api/main.py): same image, agents, limits and
+    # read-only role as the app. Interactive docs at http://localhost:8000/docs.
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    command: ["uvicorn", "api.main:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: .env
+    environment:
+      FINPULSEAI_DATA_DIR: /app/data
+      SNOWFLAKE_PRIVATE_KEY_PATH: /app/snowflake_rsa_key.p8
+      SNOWFLAKE_ROLE: ${SNOWFLAKE_APP_ROLE:?set SNOWFLAKE_APP_ROLE in .env}
+    ports:
+      - "${API_BIND:-127.0.0.1}:8000:8000"   # local only by default; HTTPS proxy in front on the server
+    volumes:
+      - ./data:/app/data                   # accounts, today's spend (shared with the app)
+      - ./snowflake_rsa_key.p8:/app/snowflake_rsa_key.p8:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      retries: 3
 volumes:
   airflow-db-data:
