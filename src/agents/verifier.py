@@ -4,7 +4,8 @@ Two rules, applied to every point and to the summary:
 1. Each listed Figure must match its evidence: the cited item and field
    exist, and the written number equals the stored value at the precision it
    was written with ("$24.2B" for 24,188,000,000 passes; "$25B" doesn't).
-   For risk and news items, the number must appear in that item's text.
+   For risk and news items, the number must appear in that item's text; a
+   range of two numbers ("$15.0-$16.0 billion") is allowed, both ends checked.
 2. Every number in the prose must be one of the point's Figures (the summary
    may use any figure on the card), so a number can't slip in unlisted.
 
@@ -34,7 +35,8 @@ _NUMBER = re.compile(
 # Dates are blanked out before numbers are read: "2026-11-03" isn't 11 and 3.
 _DATE = re.compile(
     r"\b\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?\b"
-    r"|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+\d{4})?"
+    r"|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b"
+    r"(?:\s*(?:-|–|to)\s*\d{1,2}(?:st|nd|rd|th)?\b)?(?:,?\s+\d{4})?"   # "November 28 to 30, 2026"
 )
 
 
@@ -62,9 +64,28 @@ class Parsed:
         return -self.magnitude if self.negative else self.magnitude
 
 
+_RANGE_GAP = re.compile(r"\s*(?:-|–|—|to)\s*")
+
+
+def _read(text: str) -> list[tuple[re.Match, Parsed]]:
+    """Every number with its match. In a range written with one unit
+    ("$15.0-$16.0 billion", "3 to 4%"), the unit applies to both ends, so
+    every check reads it the same way."""
+    clean = _without_dates(text)
+    matches = list(_NUMBER.finditer(clean))
+    parsed = [Parsed(m) for m in matches]
+    for i in range(len(matches) - 1):
+        m1, m2, p1, p2 = matches[i], matches[i + 1], parsed[i], parsed[i + 1]
+        if not m1["suffix"] and m2["suffix"] and _RANGE_GAP.fullmatch(clean[m1.end():m2.start()]):
+            p1.magnitude *= p2.scale
+            p1.half_unit *= p2.scale
+            p1.scale, p1.percent = p2.scale, p2.percent
+    return list(zip(matches, parsed))
+
+
 def numbers_in(text: str) -> list[Parsed]:
     """Numbers in prose, skipping years, quarters, form names and ids."""
-    return [p for p in map(Parsed, _NUMBER.finditer(_without_dates(text))) if not p.year_like]
+    return [p for _, p in _read(text) if not p.year_like]
 
 
 def _close(written: float, half_unit: float, expected: float) -> bool:
@@ -76,13 +97,28 @@ def _check_figure(fig: Figure, bundle: EvidenceBundle) -> str | None:
     if item is None:
         return f"cites {fig.evidence_id}, which is not in the evidence"
     parsed = numbers_in(fig.as_written)
+    if item.kind in ("risk", "news"):
+        # News quotes ranges ("guidance of $15.0-$16.0 billion"): up to two
+        # numbers, each of which must appear in the item's text. A unit
+        # written once ("billion", "%") applies to both ends.
+        if not parsed:
+            # Only years ("2030 to 2031"): prose skips them, but listed as a
+            # figure they must still come from the item's text.
+            years = re.findall(r"\b(?:19|20)\d{2}\b", fig.as_written)
+            if years and all(y in (item.text or "") for y in years):
+                return None
+            return f"figure {fig.as_written!r} should be one number or a range of two"
+        if len(parsed) > 2:
+            return f"figure {fig.as_written!r} should be one number or a range of two"
+        text_numbers = numbers_in(item.text or "")
+        for w in parsed:
+            if not any(_close(w.magnitude, max(w.half_unit, t.half_unit), t.magnitude)
+                       and w.percent == t.percent for t in text_numbers):
+                return f"{fig.as_written!r} does not appear in {item.id} ({item.label})"
+        return None
     if len(parsed) != 1:
         return f"figure {fig.as_written!r} should be exactly one number"
     w = parsed[0]
-    if item.kind in ("risk", "news"):
-        found = any(_close(w.magnitude, max(w.half_unit, t.half_unit), t.magnitude)
-                    and w.percent == t.percent for t in numbers_in(item.text or ""))
-        return None if found else f"{fig.as_written!r} does not appear in {item.id} ({item.label})"
     if fig.field not in item.values:
         return f"{item.id} has no field {fig.field!r}"
     expected = item.values[fig.field]
@@ -120,7 +156,7 @@ def format_value(field: str, value: float | None) -> str:
 def _unlisted(text: str, figures: list[Figure]) -> list[str]:
     allowed = [n for f in figures for n in numbers_in(f.as_written)]
     return [f"the number {m.group(0).strip()!r} is not listed in figures"
-            for m, n in ((m, Parsed(m)) for m in _NUMBER.finditer(_without_dates(text)))
+            for m, n in _read(text)
             if not n.year_like and not any(
                 n.percent == a.percent and _close(n.magnitude, max(n.half_unit, a.half_unit), a.magnitude)
                 for a in allowed)]

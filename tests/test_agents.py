@@ -87,6 +87,34 @@ class Verifier(unittest.TestCase):
         self.assertEqual(self.check(point("CNBC reported 49 deliveries in October.", fig("N1", "text", "49"))), [])
         self.assertTrue(self.check(point("CNBC reported 60 deliveries.", fig("N1", "text", "60"))))
 
+    def test_a_date_range_is_not_a_figure(self):
+        self.assertEqual(verifier.numbers_in("The stories are dated November 28 to 30, 2026."), [])
+        self.assertEqual(verifier.numbers_in("Published Nov. 28-30."), [])
+        self.assertEqual(len(verifier.numbers_in("Revenue fell 30% on November 28.")), 1)   # 30% is still a figure
+
+    def test_a_range_from_the_news_checks_both_ends(self):
+        guidance = {"id": "N2", "kind": "news", "label": "News, reuters.com: Intel guidance",
+                    "text": "Intel expects fourth-quarter revenue of $15 billion to $16 billion.",
+                    "source": "https://www.reuters.com/x"}
+        bundle = EvidenceBundle(**{**BUNDLE, "items": BUNDLE["items"] + [guidance]})
+        check = lambda text, written: verifier.check_point(point(text, fig("N2", "text", written)), bundle, "p")
+        self.assertEqual(check("Reuters reported guidance of $15.0-$16.0 billion.", "$15.0-$16.0 billion"), [])
+        self.assertEqual(check("Reuters reported $15B to $16B of revenue.", "$15B to $16B"), [])
+        self.assertTrue(check("Reuters reported guidance of $15.0-$17.0 billion.", "$15.0-$17.0 billion"))
+        self.assertTrue(check("Reuters reported 15, 16 and 17.", "15, 16 and 17"))   # not a range
+        # The story itself can write the range with one unit, as Intel's did.
+        hyphen = {**guidance, "id": "N4", "text": "Intel then guided fourth-quarter revenue to $15.0-$16.0 billion."}
+        bundle4 = EvidenceBundle(**{**BUNDLE, "items": BUNDLE["items"] + [hyphen]})
+        self.assertEqual(verifier.check_point(point("Yahoo Finance reported guidance of $15.0-$16.0 billion.",
+                                                    fig("N4", "text", "$15.0-$16.0 billion")), bundle4, "p"), [])
+        news_years = {**guidance, "id": "N3", "text": "Intel plans the new factory for 2030 to 2031."}
+        bundle3 = EvidenceBundle(**{**BUNDLE, "items": BUNDLE["items"] + [news_years]})
+        years = lambda written: verifier.check_point(point("Reuters said 2030 to 2031.", fig("N3", "text", written)), bundle3, "p")
+        self.assertEqual(years("2030 to 2031"), [])
+        self.assertTrue(years("2030 to 2032"))                      # 2032 isn't in the story
+        # Figures from the filings are still exactly one number.
+        self.assertTrue(self.check(point("Revenue was $24B-$25B.", fig("F1", "revenue", "$24B-$25B"))))
+
     def test_unknown_items_fields_and_nulls_fail(self):
         self.assertTrue(self.check(point("x $1B", fig("F9", "revenue", "$1B"))))
         self.assertTrue(self.check(point("x $1B", fig("F1", "cash", "$1B"))))
