@@ -4,7 +4,7 @@
 
 [![tests](https://github.com/groupnumber1/FinPulseAI/actions/workflows/tests.yml/badge.svg)](https://github.com/groupnumber1/FinPulseAI/actions/workflows/tests.yml)
 
-The facts that show whether a company is financially sound are buried in 10-K and 10-Q filings that most beginner investors and business students never read. FinPulseAI lets them ask in plain English, typed or spoken ("Is Boeing financially healthy?"), and answers with a **verdict card**: a rating (Healthy, Watch or At risk), its confidence, the evidence for and against, and a link to the filing behind every figure. Before anything is shown, code checks each number against the source data. It explains; it does not give investment advice.
+The facts that show whether a company is financially sound are buried in 10-K and 10-Q filings that most everyday investors never read. FinPulseAI lets them ask in plain English, typed or spoken ("Is Boeing financially healthy?"), and answers with a **verdict card**: a rating (Healthy, Watch or At risk), its confidence, the evidence for and against, and a link to the filing behind every figure. Before anything is shown, code checks each number against the source data. It explains; it does not give investment advice.
 
 ## Features
 
@@ -58,7 +58,7 @@ flowchart TB
         AUTH ~~~ CARD ~~~ MIC
     end
 
-    USER(("👤 Investors<br/>and students"))
+    USER(("👤 Everyday<br/>investors"))
     OPS["🐳 <b>Docker Compose</b> on AWS EC2: airflow · airflow-db · api · app<br/>📊 LangSmith traces · usage log · evals (golden facts, 80 chat questions, red team)"]
 
     SRC --> AF --> SF -->|"marts, saved cards"| BE -->|"REST: /chat · /verdicts · /prices · /transcribe"| UI <--> USER
