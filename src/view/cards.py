@@ -157,4 +157,14 @@ def show_card(v: dict, detail: bool = False, prices: list[dict] | None = None,
         with st.expander(f"Sources ({len(cited & set(items))})", icon=":material/description:"):
             for e in sorted(cited & set(items), key=lambda e: (e[0], int(e[1:]))):
                 st.markdown(f"- `{e}` {_link(items[e], items[e]['label'])}")
+        # Every story the agents read, cited or not, so a reader can see what
+        # the news said even when no point on the card is built on it.
+        news = sorted((i for i in v["evidence"]["items"] if i["id"].startswith("N")), key=lambda i: int(i["id"][1:]))
+        if news:
+            with st.expander(f"News considered ({len(news)})", icon=":material/newspaper:"):
+                for i in news:
+                    used = " · *used above*" if i["id"] in cited else ""
+                    st.markdown(f"- `{i['id']}` {_link(i, i['label'].removeprefix('News, '))}{used}")
+                st.caption("Recent stories from allow-listed news sites, found with Tavily. "
+                           "News is context: the rating rests on the filings.")
         st.caption("Every figure checked against its source · Not investment advice")

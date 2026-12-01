@@ -172,6 +172,15 @@ class ChatPage(unittest.TestCase):
         self.assertFalse(self.at.exception)
         self.assertIn("AT RISK", " ".join(m.value for m in self.at.markdown))
 
+    def test_card_lists_the_news_it_read_even_when_uncited(self):
+        self.sign_in()
+        next(b for b in self.at.button if b.label == "Show card").click().run()
+        self.assertFalse(self.at.exception)
+        news = [e for e in self.at.expander if e.label.startswith("News considered")]
+        self.assertEqual(len(news), 1)
+        self.assertIn("cnbc.com: Boeing jet deliveries drop 14% in October",
+                      " ".join(m.value for m in news[0].markdown))
+
     def test_mic_only_when_the_api_has_voice(self):
         self.sign_in()
         self.assertFalse(self.at.chat_input[0].proto.accept_audio)
