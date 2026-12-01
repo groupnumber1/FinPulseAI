@@ -34,7 +34,7 @@ server = MCPServer(
     instructions=(
         "Read-only access to FinPulseAI's Snowflake warehouse: SEC filing "
         "financials, daily prices, and searchable 10-K risk-factor passages for "
-        "12 US companies. Call list_companies first. Every figure and passage "
+        "a set of US companies. Call list_companies first. Every figure and passage "
         "comes with the filing it came from (accession_no, filing_url): cite it. "
         "Missing values are null, meaning unknown, not zero."
     ),

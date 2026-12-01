@@ -106,7 +106,21 @@ def card_title(v: dict) -> str:
             f":gray-badge[{v['confidence'].capitalize()} confidence]")
 
 
-def show_card(v: dict, detail: bool = False, prices: list[dict] | None = None) -> None:
+def history_line(changes: list[dict]) -> str:
+    """'Rated WATCH since Nov 11', or 'Rating history: WATCH (Nov 11) → HEALTHY (Nov 20)'."""
+    from datetime import date
+
+    def day(d: str) -> str:
+        return f"{date.fromisoformat(d):%b} {int(d[8:10])}"
+    if not changes:
+        return ""
+    if len(changes) == 1:
+        return f"Rated {RATING[changes[0]['rating']][0]} since {day(changes[0]['since'])}"
+    return "Rating history: " + " → ".join(f"{RATING[c['rating']][0]} ({day(c['since'])})" for c in changes[-4:])
+
+
+def show_card(v: dict, detail: bool = False, prices: list[dict] | None = None,
+              history: list[dict] | None = None) -> None:
     label, color, icon = RATING[v["rating"]]
     agree, total = v["votes"].get(v["rating"], 0), sum(v["votes"].values())
     j = v["verdict"]
@@ -116,6 +130,8 @@ def show_card(v: dict, detail: bool = False, prices: list[dict] | None = None) -
         st.markdown(f":{color}-badge[{icon} {label}] "
                     f":gray-badge[{v['confidence'].capitalize()} confidence · {agree} of {total} reviews agree]"
                     + revised)
+        if history and (line := history_line(history)):
+            st.caption(line)
         st.markdown(f"**{esc(j['headline'])}**")
         st.markdown(esc(j["summary"]))
         _metrics(v["evidence"])

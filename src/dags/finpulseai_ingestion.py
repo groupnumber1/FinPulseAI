@@ -2,7 +2,7 @@
 
 Flow:
     extract_sec (filings + XBRL + risk factors) ─┐
-                                                  ├─> validate_and_cross_check ─> load_to_snowflake (MERGE) ─> run_dbt (rebuild star schema)
+                                                  ├─> validate_and_cross_check ─> load_to_snowflake (MERGE) ─> run_dbt (rebuild star schema) ─> check_golden_facts ─> refresh_verdicts
     extract_market (yfinance) ────────────────────┤
     extract_news (Tavily) ────────────────────────┘
 
@@ -264,10 +264,42 @@ def finpulseai_ingestion():
                 raise RuntimeError(f"`{' '.join(cmd)}` failed (exit {result.returncode})")
         return "dbt build succeeded"
 
+    @task(retries=0)   # a mismatch won't fix itself on a retry
+    def check_golden_facts(built: str) -> dict:
+        """Check the warehouse against figures copied by hand from the SEC
+        filings (evals/golden_facts.csv). Fails the run if any figure drifted:
+        a data, mapping or model bug, caught before the agents read it. No LLM
+        calls, a few small queries."""
+        import sys
+
+        sys.path.insert(0, os.environ.get("EVALS_DIR", "/opt/airflow/evals"))
+        from run_golden_facts import warehouse_check
+
+        tickers, _ = _run_tickers()
+        failures, missing = warehouse_check(tickers)
+        for m in missing:
+            logger.warning("golden fact not checked: %s", m)
+        if failures:
+            raise RuntimeError(f"{len(failures)} golden fact(s) no longer match the SEC: {failures}")
+        logger.info("golden facts: all checked figures match (%d not in the window)", len(missing))
+        return {"failures": 0, "missing": len(missing)}
+
+    @task(retries=0)   # a retry could pay for the same cards twice
+    def refresh_verdicts(checked: dict) -> dict:
+        """Remake the verdict card of every company whose latest filing is
+        newer than its saved card (src/agents/refresh.py). Nothing to do, and
+        no cost, on days without a new 10-Q or 10-K; capped per run by
+        VERDICT_REFRESH_BUDGET_USD. Runs only after the golden facts passed,
+        so a card is never built on data that failed the check."""
+        from agents.refresh import refresh
+
+        tickers, _ = _run_tickers()
+        return refresh(tickers)
+
     sec = extract_sec()
     market = extract_market()
     news = extract_news()
-    run_dbt(load_to_snowflake(validate_and_cross_check(sec, market, news)))
+    refresh_verdicts(check_golden_facts(run_dbt(load_to_snowflake(validate_and_cross_check(sec, market, news)))))
 
 
 finpulseai_ingestion()

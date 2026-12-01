@@ -42,7 +42,17 @@ large for XCom.
   The config pulls the common aliases and dbt picks one per company
   (`dbt/seeds/standard_metric_map.csv`).
 - **Q4 is derived.** Companies file 10-Ks, not Q4 10-Qs, so Q4 = annual minus
-  9-month. A dbt test checks both figures use the same concept.
+  9-month. Running totals are kept per concept, so both figures always use the
+  same tag (Nvidia, Tesla and Pfizer tagged a 9-month total `Revenues` and the
+  annual one `RevenueFromContract...` in older years); a dbt test checks it.
+  Pfizer's derived Q4 2023 revenue is still $320M off its reported figure.
+- **A company can change its SEC number.** ExxonMobil moved to a new
+  registrant (CIK 2115436) in 2026; its 10-K history stays under the old CIK
+  34088, so its quarters couldn't be labeled and it was replaced by Chevron.
+  Check that a new company has filed 10-Ks under its current CIK.
+- **Caterpillar** tags profit only as
+  `NetIncomeLossAvailableToCommonStockholdersBasic`, mapped as a net income
+  fallback.
 - **Some concepts are missing by design.**
   - Target reports no total `Liabilities`; dbt derives it as Assets − Equity.
   - Visa reports equity only as

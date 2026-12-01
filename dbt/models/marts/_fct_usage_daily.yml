@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: fct_usage_daily
+    description: >
+      Daily usage of the chat app and the API from APP.USAGE_LOG: questions,
+      distinct users, Claude cost, average latency, the share of answers that
+      passed the number check, rewrites, answers with a verdict card, errors.
+      One row per day per source.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [usage_date, source]
+    columns:
+      - name: usage_date
+        data_tests: [not_null]
+      - name: source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['app', 'api']
+      - name: questions
+        data_tests: [not_null]
+      - name: check_pass_rate
+        description: Share of answers whose every number and link matched a tool result (0 to 1).

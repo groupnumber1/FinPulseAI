@@ -30,3 +30,13 @@ sources:
           (src/extract/news.py), one row per story per ticker: headline,
           snippet, outlet, URL and publish date. Context for the agents, never
           a source of checked numbers.
+  - name: app
+    database: "{{ env_var('SNOWFLAKE_DATABASE') }}"
+    schema: APP
+    description: Application state written by the chat app and the API (not loaded by the DAG).
+    tables:
+      - name: usage_log
+        description: >
+          One row per question asked in the chat app or the API
+          (src/agents/usage.py, created by src/load/create_usage_log.sql):
+          who, when, tools, cost, latency, and whether the number check passed.

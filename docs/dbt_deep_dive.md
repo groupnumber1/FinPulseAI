@@ -5,6 +5,14 @@ each file is for, the actual problem it solves, and how it works. Pairs with
 [project_walkthrough.md](project_walkthrough.md) (the pipeline overview) and
 [dimensional_model.md](dimensional_model.md) (the star schema design).
 
+> Written Nov 2, when the project had 12 companies and 95 tests. Added since
+> (Nov 30: 18 models, 133 tests): news and risk-passage models
+> (`stg_news`, `stg_risk_*`, `fct_company_news`, `fct_risk_factor_passages`),
+> `int_fiscal_quarters` (fiscal labels), the usage-log mart `fct_usage_daily`,
+> derived Q4 EPS and per-tag running totals in `int_quarterly_metrics`, and
+> tests such as `assert_derived_q4_eps_is_plausible`. Each model's SQL has
+> comments explaining it.
+
 ## What dbt is, conceptually
 
 dbt (data build tool) lets you write a data transformation as a `SELECT`

@@ -138,6 +138,8 @@ def load_facts(path: Path = FACTS_PATH) -> list[GoldenFact]:
 
     per_ticker = {ticker: [fact for fact in facts if fact.ticker == ticker] for ticker in TICKERS}
     for ticker, company_facts in per_ticker.items():
+        if not company_facts:          # added after the golden set was written: not checked yet
+            continue
         numeric = [fact for fact in company_facts if fact.numeric]
         ratings = [fact for fact in company_facts if not fact.numeric]
         if len(numeric) < 2:
@@ -299,6 +301,8 @@ def evaluate(facts: list[GoldenFact], histories: dict[str, list[dict]],
     results = []
     for ticker in TICKERS:
         company_facts = [fact for fact in facts if fact.ticker == ticker]
+        if not company_facts:          # a company added after the golden set was written
+            continue
         financial_facts = [fact for fact in company_facts if fact.numeric]
         rating_fact = next(fact for fact in company_facts if not fact.numeric)
         verdict = verdicts.get(ticker)
@@ -315,6 +319,25 @@ def evaluate(facts: list[GoldenFact], histories: dict[str, list[dict]],
         results.append(CompanyResult(ticker, data_results, card_results, rating_result,
                                      verifier_result, grounded, point_count))
     return results
+
+
+def warehouse_check(tickers: list[str] | None = None, quarters: int = 20) -> tuple[list[str], list[str]]:
+    """The financial facts only, against the warehouse: no saved verdicts, no
+    LLM, no report file. Returns (failures, missing). The Airflow DAG runs this
+    after dbt and fails the run on any failure: a figure that no longer matches
+    the SEC filing means a data, mapping or model bug. "missing" (a quarter no
+    longer in the window) is only reported."""
+    facts = load_facts()
+    failures, missing = [], []
+    for ticker in tickers or list(TICKERS):
+        rows = research.warehouse.get_financial_history(ticker, quarters)
+        for fact in (f for f in facts if f.ticker == ticker and f.numeric):
+            result = check_data_fact(fact, _find_row(fact, rows))
+            if result.status == "fail":
+                failures.append(f"{fact.fact_id}: {result.detail}")
+            elif result.status == "missing":
+                missing.append(f"{fact.fact_id}: {result.detail}")
+    return failures, missing
 
 
 def _counts(checks: list[CheckResult]) -> tuple[int, int]:

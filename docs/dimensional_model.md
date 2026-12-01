@@ -27,7 +27,7 @@ Both fact tables reference the same two dimensions — this is what makes them
 a coherent model instead of two unrelated tables (Kimball's "bus
 architecture").
 
-**`DIM_COMPANY`** — one row per ticker. Type 1 (overwrite): for 12 companies
+**`DIM_COMPANY`** — one row per ticker. Type 1 (overwrite): for 20 companies
 over a 5-year window we don't need to track history of name/ticker changes.
 
 | Column | |
@@ -163,7 +163,7 @@ a simple, fast table to query.
   trading day, which breaks the one-fact-table-one-grain rule and makes
   `SUM()`/`COUNT()` on the table ambiguous.
 - **Why Type 1 (overwrite) for `DIM_COMPANY`, not Type 2 (history-tracking)?**
-  At this scale (12 companies, 5 years), company name/ticker almost never
+  At this scale (20 companies, 5 years), company name/ticker almost never
   changes, and nothing downstream needs to know "what was this company
   called as of filing X" — so the extra complexity of SCD Type 2 isn't
   worth it here.
@@ -179,7 +179,9 @@ a simple, fast table to query.
 ## Status
 Built in [dbt/](../dbt/README.md): `dim_company`, `dim_date`,
 `fct_company_financials`, `fct_daily_price` and the `fct_company_health`
-view, on top of staging and intermediate models, all tested. Differences
+view, on top of staging and intermediate models, all tested. Added later:
+`fct_company_news`, `fct_risk_factor_passages` (risk text with embeddings)
+and `fct_usage_daily` (questions per day, from `APP.USAGE_LOG`). Differences
 from the original design, decided during the build:
 
 - `company_key` is a hash of the CIK (`dbt_utils.generate_surrogate_key`),

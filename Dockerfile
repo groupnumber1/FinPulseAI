@@ -28,3 +28,9 @@ RUN pip install --no-cache-dir --constraint "${AIRFLOW_CONSTRAINTS}" \
 # which breaks dbt (protobuf>=6) and the Snowflake connector. One resolver
 # pass for both keeps them compatible.
 RUN pip install --no-cache-dir "dbt-snowflake>=1.12.4" fastembed
+
+# The verdict pipeline, for the refresh_verdicts task (remakes a card when a
+# company files something new). Same versions as uv.lock; its own layer so the
+# ingestion layers above stay cached. langsmith only traces when
+# LANGSMITH_TRACING=true.
+RUN pip install --no-cache-dir anthropic==2.8.0 langgraph==1.2.20 langsmith==0.14.17

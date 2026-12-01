@@ -19,8 +19,9 @@ COPY .streamlit ./.streamlit
 
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONPATH=/app/src \
-    FINPULSEAI_DATA_DIR=/app/data \
-    SNOWFLAKE_PRIVATE_KEY_PATH=/app/snowflake_rsa_key.p8
+    FINPULSEAI_DATA_DIR=/app/data
+# Secrets and the Snowflake key path are given to the api service only
+# (docker-compose.yml); the app container runs with neither.
 
 # Not root. data/ (saved runs, today's spend, the embedding model) is a mount.
 RUN useradd --uid 1000 --create-home app

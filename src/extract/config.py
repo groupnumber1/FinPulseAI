@@ -25,6 +25,12 @@ XBRL_CONCEPTS = {
         "RevenueFromContractWithCustomerExcludingAssessedTax",
         "SalesRevenueNet",
         "NetIncomeLoss",
+        # Caterpillar reports profit only as "profit attributable to common
+        # shareholders": a fallback when NetIncomeLoss isn't tagged.
+        "NetIncomeLossAvailableToCommonStockholdersBasic",
+        # Average diluted shares per quarter and per year: dbt derives Q4
+        # EPS from these (Q4 profit / Q4 shares), which 10-Ks don't report.
+        "WeightedAverageNumberOfDilutedSharesOutstanding",
         "OperatingIncomeLoss",
         "Assets",
         "AssetsCurrent",
