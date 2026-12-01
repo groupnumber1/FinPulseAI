@@ -107,5 +107,35 @@ class RatingChecks(unittest.TestCase):
                          "missing")
 
 
+class WarehouseCheckForTheDag(unittest.TestCase):
+    """The DAG's check: every financial fact against warehouse rows, no LLM."""
+
+    def rows_matching_the_sec(self):
+        import run_golden_facts as g
+        rows = {}
+        for f in g.load_facts():
+            if f.numeric:
+                value = f.expected_number if f.check == "value" else (
+                    -1.0 if f.check == "negative" else 1.0 if f.check == "positive" else
+                    f.expected_number + 1 if f.check == "greater_than" else f.expected_number - 1)
+                rows.setdefault(f.ticker, {}).setdefault(f.fiscal_label, {"fiscal_label": f.fiscal_label})[f.field] = value
+        return {t: list(by_label.values()) for t, by_label in rows.items()}
+
+    def test_clean_warehouse_passes_and_a_drifted_figure_fails(self):
+        from unittest import mock
+        import run_golden_facts as g
+        rows = self.rows_matching_the_sec()
+        with mock.patch.object(g.research.warehouse, "get_financial_history",
+                               side_effect=lambda t, q: rows.get(t, [])):
+            self.assertEqual(g.warehouse_check(), ([], []))
+            target = next(f for f in g.load_facts() if f.numeric and f.check == "value")
+            row = next(r for r in rows[target.ticker] if r["fiscal_label"] == target.fiscal_label)
+            row[target.field] *= 1.5                                    # 50% off the SEC figure
+            failures, missing = g.warehouse_check()
+        self.assertEqual(len(failures), 1)
+        self.assertTrue(failures[0].startswith(target.fact_id))
+        self.assertEqual(missing, [])
+
+
 if __name__ == "__main__":
     unittest.main()

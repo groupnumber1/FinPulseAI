@@ -165,6 +165,32 @@ def verdict_of(record: dict) -> Verdict:
     return Verdict.model_validate(record["verdict"])
 
 
+def history(ticker: str, marts_schema: str | None = None, limit: int = 20) -> list[dict]:
+    """Every saved verdict for a ticker, newest first: when it was made, the
+    rating and confidence, and the filing it was based on. The rating history
+    comes from this, so no other table is needed."""
+    from tools import warehouse
+
+    rows = _fetch(
+        f"select created_at, rating, confidence, accession_no from {TABLE} "
+        "where ticker = %(ticker)s and marts_schema = %(marts_schema)s "
+        "order by created_at desc limit %(limit)s",
+        {"ticker": ticker.upper(), "marts_schema": marts_schema or warehouse._marts_schema(),
+         "limit": int(limit)})
+    return [{"created_at": str(r[0]), "rating": r[1], "confidence": r[2], "accession_no": r[3]}
+            for r in rows]
+
+
+def changes(records: list[dict]) -> list[dict]:
+    """The history (newest first) reduced to rating changes, oldest first:
+    [{"rating": "watch", "since": "2026-11-11"}, {"rating": "healthy", "since": ...}]."""
+    out = []
+    for r in reversed(records):
+        if not out or out[-1]["rating"] != r["rating"]:
+            out.append({"rating": r["rating"], "since": r["created_at"][:10]})
+    return out
+
+
 def get_or_run(ticker: str, refresh: bool = False, llm_factory=None) -> tuple[Verdict, float, bool]:
     """(verdict, cost in USD, whether it was a saved one) for one ticker: the
     saved verdict when one is valid, otherwise a new pipeline run (~$0.02,
