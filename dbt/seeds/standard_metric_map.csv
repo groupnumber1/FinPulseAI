@@ -4,7 +4,9 @@ revenue,us-gaap,Revenues,USD,2,alias,income
 revenue,us-gaap,SalesRevenueNet,USD,3,alias,income
 operating_income,us-gaap,OperatingIncomeLoss,USD,1,alias,income
 net_income,us-gaap,NetIncomeLoss,USD,1,alias,income
+net_income,us-gaap,NetIncomeLossAvailableToCommonStockholdersBasic,USD,2,fallback,income
 eps_diluted,us-gaap,EarningsPerShareDiluted,USD/shares,1,alias,income
+diluted_shares,us-gaap,WeightedAverageNumberOfDilutedSharesOutstanding,shares,1,alias,income
 total_assets,us-gaap,Assets,USD,1,alias,balance
 current_assets,us-gaap,AssetsCurrent,USD,1,alias,balance
 total_liabilities,us-gaap,Liabilities,USD,1,alias,balance
