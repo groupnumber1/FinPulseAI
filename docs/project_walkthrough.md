@@ -192,7 +192,9 @@ company a rating history.
   agreed) → a **Verifier in code** (`src/agents/verifier.py`) that checks every
   number on the card against the evidence. A card that fails is revised at
   most twice, then the run fails instead of showing wrong numbers. The rating
-  rules (`src/agents/prompts/judge.md`) are tied to profit, cash flow and debt.
+  rules (`src/agents/prompts/judge.md`) are tied to profit, cash flow and debt;
+  recent news events (found with Tavily) appear as points with links, and can
+  only make a rating more cautious.
 - **Chat agent** (`src/agents/chat.py`): answers free questions with six
   read-only tools (`src/tools/warehouse.py`: snapshot, history, prices, risk
   search, news, company list) under a `SELECT`-only role; the model never
@@ -205,7 +207,7 @@ company a rating history.
 - **Frontend** (`src/view/chat_app.py`, Streamlit): sign-in, the chat with
   cards, charts and rating history, voice input (Gradium speech-to-text), and
   Manage users for admins. It calls only the API (`src/view/api_client.py`).
-- **Tests and evals**: 168 unit tests on every PR (GitHub Actions); golden
+- **Tests and evals**: 171 unit tests on every PR (GitHub Actions); golden
   facts; an 80-question chat test with a 15-attack red team
   (`evals/run_chat_eval.py`); results in `docs/evals/`.
 - **Running it**: `docker compose up` starts Airflow, its database, the API
@@ -252,8 +254,8 @@ See [roadmap.md](roadmap.md) for the full list. The main open items:
   or removed.
 - **Intel's risk text**: Intel's 10-K template doesn't mark Item 1A the way
   other filers do, so Intel has no risk passages (its card says so).
-- **A debt-coverage rule in the ratings**: Carvana is rated healthy by a
-  3–2 vote while the golden fact says watch; see the roadmap.
+- **Caterpillar's total debt**: it tags its current maturities only by
+  business segment, so its debt-to-equity is shown as unknown.
 
 ## Key design decisions, if you're wondering "why this way"
 

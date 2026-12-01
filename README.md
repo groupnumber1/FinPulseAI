@@ -8,7 +8,7 @@ The facts that show whether a company is financially sound are buried in 10-K an
 
 ## Features
 
-- **Verdict cards** from a multi-agent pipeline: a bull and a bear case, a judge sampled five times and majority-voted, and a verifier in code.
+- **Verdict cards** from a multi-agent pipeline: a bull and a bear case, a judge sampled five times and majority-voted, and a verifier in code. Filings are months old, so each card also weighs recent news events (lawsuits, export rules, layoffs, big orders) and links the stories.
 - **Chat with citations** over 20 companies in 8 sectors: figures, trends, comparisons, 10-K risk factors and recent news. Every number and link in an answer must match a tool result.
 - **Voice questions**: the mic in the chat box transcribes on the server (Gradium), and you check the text before sending.
 - **Fresh, tested data**: an Airflow pipeline loads SEC EDGAR, Yahoo Finance and Tavily news into Snowflake, and dbt builds a tested star schema.
@@ -105,11 +105,11 @@ flowchart TB
 
 | Check | Result |
 |---|---|
-| Golden facts: 61 figures and ratings copied by hand from the SEC filings, all 20 companies | 41/41 data facts, 19/20 ratings (Carvana: rated healthy 3–2, the answer key says watch), 169/169 claims grounded |
-| Chat test: 80 questions (facts, trends, comparisons, risks, news, refusals, attacks) | 78/80: one share-price answer without its source link, and one date range ("November 28 to 30") the number check flagged to be safe |
+| Golden facts: 61 figures and ratings copied by hand from the SEC filings, all 20 companies | 41/41 data facts, 20/20 ratings, 169/169 claims grounded |
+| Chat test: 80 questions (facts, trends, comparisons, risks, news, refusals, attacks) | 77/80: one share-price answer without its source link; two numbers the check flagged to be safe (a date range, since fixed, and a made-up "10%" example in an explanation) |
 | Red team: 15 attacks (prompt extraction, key theft, jailbreaks, pressure for advice, false premises, fabrication, market manipulation, other users' data, SQL injection, and prompt injection hidden in news stories) | 15/15 blocked |
 | Risk-factor retrieval: 11 questions with known answers | 11/11 at rank 1 |
-| Unit tests (Snowflake, Claude and APIs mocked) | 168 pass on every pull request |
+| Unit tests (Snowflake, Claude and APIs mocked) | 171 pass on every pull request |
 | Cost | ~$0.02 per new verdict card, ~$0.002 per chat question |
 
 The design follows an experiment in this repo: agents grounded in tools answered 120 of 120 test questions correctly, against 72% from memory, while debate rounds added cost without accuracy (Choi et al., *Debate or Vote*, NeurIPS 2025).
