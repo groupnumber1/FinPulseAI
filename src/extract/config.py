@@ -46,6 +46,12 @@ XBRL_CONCEPTS = {
         "DebtCurrent",  # Intel: current debt incl. short-term borrowings
         "LongTermDebtAndCapitalLeaseObligations",  # Target: incl. finance leases
         "LongTermDebtAndCapitalLeaseObligationsCurrent",
+        # Chevron: total long-term debt including the current maturities.
+        "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+        # Netflix and J&J: their only current-debt line ("Short-term debt",
+        # "Loans and notes payable"). A last resort, allowed per company only
+        # (dbt/tests/assert_short_term_borrowings_reviewed.sql).
+        "ShortTermBorrowings",
         "CashAndCashEquivalentsAtCarryingValue",
         # Target reports cash only including restricted cash.
         "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",

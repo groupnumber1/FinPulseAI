@@ -53,6 +53,17 @@ large for XCom.
 - **Caterpillar** tags profit only as
   `NetIncomeLossAvailableToCommonStockholdersBasic`, mapped as a net income
   fallback.
+- **Debt is tagged four ways.** Most companies report `LongTermDebt`, or
+  noncurrent + current parts. Chevron reports one total,
+  `LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities`.
+  Netflix ("Short-term debt") and J&J ("Loans and notes payable") report
+  current debt only as `ShortTermBorrowings`, a last-resort tag. Caterpillar
+  tags its current maturities only by segment, so its total debt is unknown
+  (its `ShortTermBorrowings` facts are excluded: they would understate it).
+  `assert_short_term_borrowings_reviewed` fails if any other company starts
+  using that tag for total debt, so each one is checked by hand first.
+- **No operating income line** at Chevron, J&J and Pfizer: their income
+  statements don't have that subtotal, so operating margin is unknown.
 - **Some concepts are missing by design.**
   - Target reports no total `Liabilities`; dbt derives it as Assets − Equity.
   - Visa reports equity only as
