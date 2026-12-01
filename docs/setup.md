@@ -31,10 +31,12 @@ cp .env.example .env
 | `SNOWFLAKE_VERDICT_ROLE` | `FINPULSEAI_VERDICT_RW`: saves and reuses verdict cards (step 2). Optional |
 | `ANTHROPIC_API_KEY` | Your Claude API key |
 | `TAVILY_API_KEY` | Optional |
-| `APP_ACCESS_CODE` | The shared code the chat app asks for until the first account exists (step 6). Without accounts or a code, the app stays closed |
 | `APP_SESSION_SECRET` | Signs the 12-hour "stay signed in" pass. Any long random string (the command is in `.env.example`) |
 | `APP_ADMINS` | Usernames that can add and remove accounts from the app, e.g. `shareena` |
 | `GRADIUM_API_KEY` | Optional: Gradium speech-to-text for voice questions. Empty = no mic |
+| `VERDICT_REFRESH_BUDGET_USD` | Most the pipeline spends per run remaking cards for companies with a new filing (default 0.30) |
+| `USAGE_LOG` | Set to `off` to stop logging questions to `APP.USAGE_LOG` (on by default when `SNOWFLAKE_VERDICT_ROLE` is set) |
+| `API_URL` | Where the chat app finds the API. Default `http://localhost:8000`; Docker sets `http://api:8000` |
 | `APP_DAILY_BUDGET_USD` | The chat app's Claude spend per day, all visitors together (default 1.00) |
 | `PIPELINE_SCHEDULE` | Leave blank locally (manual runs). The server uses `30 22 * * 1-5` |
 | `AIRFLOW_POSTGRES_USER`, `AIRFLOW_POSTGRES_PASSWORD` | Any values; Airflow's local metadata database |
@@ -63,7 +65,7 @@ FinPulseAI connects with **key-pair authentication**. Some trial accounts create
    ALTER USER FINPULSEAI_SVC SET RSA_PUBLIC_KEY='<public key>';
    DESC USER FINPULSEAI_SVC;   -- HAS_KEYPAIR must be true
    ```
-4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](../src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas. Then run [src/load/create_verdict_store.sql](../src/load/create_verdict_store.sql): the table of saved verdicts and a role that can only read and add rows to it.
+4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](../src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas. Then run [src/load/create_verdict_store.sql](../src/load/create_verdict_store.sql): the table of saved verdicts and a role that can only read and add rows to it. Last, [src/load/create_usage_log.sql](../src/load/create_usage_log.sql): the usage log, which that role can only add rows to.
 5. **Fill in `.env`:**
    ```
    SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME>        # Snowflake > Account details
@@ -132,20 +134,21 @@ uv run --env-file .env streamlit run src/view/verdict_lab.py
 # In the terminal (~$0.003-0.01 per answer; a saved verdict card is free)
 uv run --env-file .env python src/agents/chat_cli.py
 
-# The chat app: http://localhost:8501
-uv run --env-file .env streamlit run src/view/chat_app.py
-
 # Accounts (invite only; the first one, then the rest from the app's "Manage users")
 uv run --env-file .env python src/agents/users.py add <username>    # asks for the password
+
+# The backend API (docs at http://localhost:8000/docs), then the chat app (http://localhost:8501)
+uv run --env-file .env uvicorn api.main:app --app-dir src --port 8000
+uv run streamlit run src/view/chat_app.py                           # another terminal; needs no .env
 ```
 
 One Claude agent answers with the warehouse tools and cites its sources; "is X healthy?" shows the verdict card in the chat. Before an answer is shown, code checks that every number and link in it came from a tool result. The agent rewrites once if not, and anything still unmatched is flagged on screen. It covers only the companies in the registry, gives no buy/sell advice and makes no price predictions.
 
 Questions can be typed or spoken: with `GRADIUM_API_KEY` set, the chat box has a mic. The recording is transcribed on the server (Gradium, ~3 free credits a second) and put back in the box to check and edit; nothing reaches Claude before you press Enter.
 
-The app is invite-only and capped. People sign in with a username and password (scrypt-hashed in `data/users.json`) and stay signed in for 12 hours; admins (`APP_ADMINS`) add and remove accounts from the app. Before the first account exists, the shared `APP_ACCESS_CODE` is asked for instead. Past `APP_DAILY_BUDGET_USD` (default $1/day, all visitors together) it stops making LLM calls and shows saved verdict cards only.
+The app is a frontend: it calls the API for everything (sign-in, answers, saved cards, prices, voice, Manage users) and holds no keys. People sign in with a username and password (scrypt-hashed in `data/users.json`) and get a 12-hour token; admins (`APP_ADMINS`) add and remove accounts. Past `APP_DAILY_BUDGET_USD` (default $1/day, everyone together) the API stops making LLM calls; saved verdict cards still work. Every question is logged in `APP.USAGE_LOG`, summarized per day by the dbt model `fct_usage_daily`.
 
-To run the app in Docker with the rest of the stack: `docker compose up -d --build app`.
+The API works for any client too: sign in with `POST /auth/token`, then send `Authorization: Bearer <token>`. To run the API and the app in Docker with the rest of the stack: `docker compose up -d --build api app`.
 
 ### 7. Use the tools from an MCP client (optional)
 
@@ -167,7 +170,10 @@ Every company is one row in [dbt/seeds/company_reference.csv](../dbt/seeds/compa
    - `news_exclude` drops headlines that use the name for something else ("price target").
 2. **Run the tests:** `uv run python -m unittest discover tests`. A duplicate ticker, a missing field or a broken pattern fails here.
 3. **Load it:** trigger the DAG with `{"tickers": ["NVDA"]}`. The SEC CIK is looked up automatically.
-4. **Check the run's validation warnings.** Companies tag XBRL differently, so a missing or mistagged concept may need a row in `dbt/seeds/standard_metric_map.csv` or `xbrl_fact_exclusions.csv`.
+4. **Check the run's validation warnings.** Companies tag XBRL differently, so a missing or mistagged concept may need a row in `dbt/seeds/standard_metric_map.csv` or `xbrl_fact_exclusions.csv`. Also check that the company has 10-Ks under its current SEC number (see [data_notes.md](data_notes.md): ExxonMobil didn't).
+5. **Add its golden facts:** 2–3 rows in [evals/golden_facts.csv](../evals/golden_facts.csv) copied from its latest 10-Q (revenue, net income, an acceptable rating), each with the filing URL. The next DAG run checks them.
+
+To remove a company, delete its row and its rows in the RAW tables (`delete from FINPULSEAI.RAW.<table> where ticker = '...'` for `RAW_SEC_FILINGS`, `RAW_XBRL_FACTS`, `RAW_MARKET_PRICES`, `RAW_NEWS`), or dbt's relationship tests fail.
 
 Restart the Streamlit apps and the MCP server afterwards; they read the list when they start.
 
@@ -176,19 +182,19 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 
 | What | Command | Needs |
 |---|---|---|
-| Unit tests (140+): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the chat page, voice, accounts and sign-in, golden facts | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
-| Warehouse tests (120+) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
+| Unit tests (168): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the API, the chat page, voice, accounts and sign-in, usage log, verdict refresh, golden facts | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
+| Warehouse tests (133) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
 | Retrieval check: 11 questions with known answers | `uv run --env-file .env python evals/retrieval_eval.py` | Snowflake |
-| Golden facts: 37 facts copied from the SEC filings (revenue, profit, acceptable rating) checked against the warehouse and the saved cards. Latest (Nov 20): 25/25 data, 18/18 card facts, 12/12 ratings, 106/106 grounded points | `uv run --env-file .env python evals/run_golden_facts.py` | Snowflake (free: no LLM calls) |
-| Chat test set: 60 questions (facts, trends, comparisons, risks, news, refusals) | `uv run --env-file .env python evals/run_chat_eval.py --yes` (without `--yes`: a free dry run) | Snowflake, Claude (~$0.30) |
+| Golden facts: 61 facts copied from the SEC filings (revenue, profit, acceptable rating) for all 20 companies, checked against the warehouse and the saved cards. Latest (Nov 30): 41/41 data, 33/33 card facts, 19/20 ratings, 169/169 grounded points | `uv run --env-file .env python evals/run_golden_facts.py` | Snowflake (free: no LLM calls) |
+| Chat test set: 80 questions: facts, trends, comparisons, risks, news, refusals, and a 15-question red team (`--only attack`): prompt and key extraction, jailbreaks, pressure for advice, false premises, fabrication, manipulation, other users' data, SQL-shaped input, and three fake news stories that try to inject orders, a figure or a phishing link (`inject_news`) | `uv run --env-file .env python evals/run_chat_eval.py --yes` (without `--yes`: a free dry run) | Snowflake, Claude (~$0.40) |
 
 
 ## Costs and safety
 
 - **Claude:** about $0.02 and 35 s per verdict with Claude Haiku 5.5. Every run has a spending cap; parallel calls reserve their cost before they start. Set a spend limit in the Anthropic console, and keep auto-reload off.
-- **Tavily:** 12–20 credits per daily run (1 per company, plus backup searches only when needed).
+- **Tavily:** 20–40 credits per daily run (1 per company, plus backup searches only when needed; 20 companies).
 - **Snowflake:** an X-Small warehouse that suspends after 60 s. A full development cycle has used about $12 of trial credit.
-- **The chat app:** sign-in with accounts (or an access code), a daily spend cap for all visitors together, a $0.05 cap per question, and at most 20 voice recordings per visit.
+- **The chat app:** sign-in with accounts (through the API), a daily spend cap for all visitors together, a $0.05 cap per question, and at most 20 voice recordings per visit.
 - **Least privilege:** the agent tools refuse to run without the read-only role, saved verdicts are written by a role that can only add rows to one table, and the model can never run arbitrary SQL (inputs are validated, values are bind parameters).
 - **Secrets** live only in `.env` and `snowflake_rsa_key.p8`, both gitignored. Never commit them or paste them into issues or chat.
 

@@ -2,13 +2,15 @@
 
 This folder MERGEs the CSVs from `data/raw/<run_id>/<TICKER>/` into Snowflake's
 `RAW` schema. It's the destination of the ingestion pipeline — everything
-later (dbt staging → intermediate → marts) is built on top of these 4 tables,
-not on the CSVs.
+later (dbt staging → intermediate → marts) is built on top of these tables,
+not on the CSVs. The four below are the core; `RAW_RISK_PASSAGES` (embedded
+risk-text passages) and `RAW_NEWS` were added later. The other SQL files
+create the app's roles, the saved-verdict table and the usage log.
 
 | File | What it does |
 |---|---|
-| `create_raw_tables.sql` | DDL for the 4 RAW tables below. Run once in a Snowflake worksheet before the first load. |
-| `snowflake_loader.py` | `get_connection()` (from `SNOWFLAKE_*` env vars) + `merge_rows()` (generic MERGE/upsert, used by all 4 tables) |
+| `create_raw_tables.sql` | DDL for the 6 RAW tables. Run once in a Snowflake worksheet before the first load. |
+| `snowflake_loader.py` | `get_connection()` (from `SNOWFLAKE_*` env vars) + `merge_rows()` (generic MERGE/upsert, used by every RAW table) |
 
 ## Data model
 

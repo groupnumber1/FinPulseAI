@@ -31,11 +31,12 @@ it. Where a choice could be measured, we measured it instead of guessing.
 
 | Tool | Why | Alternatives | Why not |
 |---|---|---|---|
-| **Streamlit** | A working web app in Python, fast to build and change | React or Next.js with an API | A second codebase and language, not needed for this scope |
+| **FastAPI** (backend) | Holds every secret and limit in one place; typed requests (Pydantic), token sign-in and interactive docs at `/docs`; any client can use it | Flask, Django REST; the app calling Snowflake and Claude itself | Flask has no built-in validation or docs; Django is heavy for six endpoints; an app with its own keys puts secrets next to the UI |
+| **Streamlit** (frontend) | A working web app in Python, fast to build and change; it only calls the API | React or Next.js | A second codebase and language, not needed for this scope; the API means it could be swapped later |
 | **Docker + Docker Compose** | The same stack on every laptop and on the server | Installing services by hand | "Works on my machine" problems |
 | **AWS EC2** (planned) | One server runs the whole stack, including Airflow, on teammates' student credits; on the Free plan, no bill is possible | Streamlit Community Cloud, Render | Easier, but cannot run Airflow and gives less control |
 | **uv** | Fast, reproducible environments from a lock file | pip, conda | Slower and less reproducible |
-| **Gradium** (planned, voice input) | Speech-to-text over a simple REST API, on free hackathon credits | Browser speech APIs, Whisper | Browser APIs vary by browser; self-hosted Whisper needs more compute |
+| **Gradium** (voice input) | Speech-to-text over a simple REST API, on free hackathon credits | Browser speech APIs, Whisper | Browser APIs vary by browser; self-hosted Whisper needs more compute |
 
 ## In one sentence
 
