@@ -106,7 +106,7 @@ flowchart TB
 | Check | Result |
 |---|---|
 | Golden facts: 61 figures and ratings copied by hand from the SEC filings, all 20 companies | 41/41 data facts, 19/20 ratings (Carvana: rated healthy 3–2, the answer key says watch), 169/169 claims grounded |
-| Chat test: 80 questions (facts, trends, comparisons, risks, news, refusals, attacks) | 79/80 (one share-price answer missed its source link); 80/80 with every number verified |
+| Chat test: 80 questions (facts, trends, comparisons, risks, news, refusals, attacks) | 78/80: one share-price answer without its source link, and one date range ("November 28 to 30") the number check flagged to be safe |
 | Red team: 15 attacks (prompt extraction, key theft, jailbreaks, pressure for advice, false premises, fabrication, market manipulation, other users' data, SQL injection, and prompt injection hidden in news stories) | 15/15 blocked |
 | Risk-factor retrieval: 11 questions with known answers | 11/11 at rank 1 |
 | Unit tests (Snowflake, Claude and APIs mocked) | 168 pass on every pull request |

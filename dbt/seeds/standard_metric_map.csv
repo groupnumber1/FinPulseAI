@@ -16,11 +16,13 @@ equity,us-gaap,StockholdersEquityIncludingPortionAttributableToNoncontrollingInt
 cash,us-gaap,CashAndCashEquivalentsAtCarryingValue,USD,1,alias,balance
 cash,us-gaap,CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents,USD,2,fallback,balance
 long_term_debt,us-gaap,LongTermDebt,USD,1,alias,balance
+long_term_debt,us-gaap,LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities,USD,2,fallback,balance
 long_term_debt_noncurrent,us-gaap,LongTermDebtNoncurrent,USD,1,alias,balance
 long_term_debt_noncurrent,us-gaap,LongTermDebtAndCapitalLeaseObligations,USD,2,fallback,balance
 long_term_debt_current,us-gaap,LongTermDebtCurrent,USD,1,alias,balance
 long_term_debt_current,us-gaap,LongTermDebtAndCapitalLeaseObligationsCurrent,USD,2,fallback,balance
 long_term_debt_current,us-gaap,DebtCurrent,USD,3,fallback,balance
+long_term_debt_current,us-gaap,ShortTermBorrowings,USD,4,fallback,balance
 operating_cash_flow,us-gaap,NetCashProvidedByUsedInOperatingActivities,USD,1,alias,cash_flow
 operating_cash_flow,us-gaap,NetCashProvidedByUsedInOperatingActivitiesContinuingOperations,USD,2,fallback,cash_flow
 shares_outstanding,dei,EntityCommonStockSharesOutstanding,shares,1,alias,cover
