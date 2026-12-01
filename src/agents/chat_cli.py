@@ -34,7 +34,8 @@ def main() -> int:
     if len(sys.argv) > 1:
         show(session.ask(" ".join(sys.argv[1:])))
         return 0
-    print("FinPulseAI chat. Ask about the 12 companies; an empty line quits.")
+    from extract.companies import companies
+    print(f"FinPulseAI chat. Ask about the {len(companies())} companies; an empty line quits.")
     total = 0.0
     while (question := input("\nyou> ").strip()):
         answer = session.ask(question)
