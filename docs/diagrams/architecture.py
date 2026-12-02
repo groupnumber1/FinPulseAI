@@ -35,6 +35,12 @@ def flow(label="", color=LINE, style="solid"):
     return Edge(label=label, color=color, fontcolor=MUTED, fontsize="11", style=style, penwidth="1.4")
 
 
+def step(label, color=LINE):
+    """A numbered step of the walk-through: brighter, bold label."""
+    return Edge(label=label, color=color, fontcolor=INK, fontsize="12.5",
+                fontname="Helvetica-Bold", penwidth="1.8")
+
+
 graph = {"bgcolor": BG, "pad": "0.6", "nodesep": "0.55", "ranksep": "1.1", "fontcolor": INK,
          "fontname": "Helvetica", "splines": "spline", "compound": "true"}
 node = {"fontcolor": INK, "fontsize": "12", "fontname": "Helvetica"}
@@ -77,20 +83,22 @@ with Diagram("", filename=str(OUT), outformat="png", show=False, direction="LR",
         gradium = icon("gradium", "Gradium\nspeech to text")
         langsmith = icon("langsmith", "LangSmith\ntraces")
 
-    # data in
-    [sec, yahoo, tavily] >> flow("fetch") >> airflow
-    airflow >> flow("MERGE", "#29B5E8") >> raw
-    airflow >> dbt >> golden
+    # Steps 1-4: data in, on a schedule (weekdays after market close)
+    sec >> step("1  fetch") >> airflow
+    [yahoo, tavily] >> flow() >> airflow
+    airflow >> step("2  MERGE", "#29B5E8") >> raw
+    airflow >> step("3  dbt") >> dbt
     raw >> flow("dbt build", "#29B5E8") >> marts
+    dbt >> step("4  check") >> golden
 
-    # answers out
-    investors >> flow("HTTPS", "#22C55E") >> caddy >> app
-    app >> flow("REST") >> api
-    api >> agents
-    api >> tools
-    tools >> flow("SELECT", "#29B5E8") >> marts
-    agents >> flow("saved cards", "#29B5E8") >> appdb
-    agents >> flow("LLM", "#D97757") >> claude
+    # Steps 5-10: a question, live
+    investors >> step("5  HTTPS", "#22C55E") >> caddy >> app
+    app >> step("6  REST") >> api
+    api >> step("7  verdict") >> agents
+    api >> flow() >> tools
+    tools >> step("8  SELECT", "#29B5E8") >> marts
+    agents >> step("9  LLM", "#D97757") >> claude
+    agents >> step("10  save card", "#29B5E8") >> appdb
     api >> flow("voice", "#D97757") >> gradium
     agents >> flow("traces", "#D97757", "dashed") >> langsmith
 

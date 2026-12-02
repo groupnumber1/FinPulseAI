@@ -20,6 +20,8 @@ The facts that show whether a company is financially sound are buried in 10-K an
 
 ![FinPulseAI architecture: data sources feed an Airflow pipeline on AWS EC2 that loads Snowflake; a FastAPI backend with the verdict agents serves a Streamlit app behind Caddy HTTPS](docs/images/architecture.png)
 
+**Read it by the numbers.** Steps **1–4** load the data on a schedule: fetch, MERGE into Snowflake, dbt build, golden-facts check. Steps **5–10** answer a question live: HTTPS in, REST to the backend, the verdict pipeline reads the marts and asks Claude, and the verified card is saved; the answer returns the same way.
+
 <sub>Drawn as code with [diagrams](https://diagrams.mingrammer.com/): [docs/diagrams/architecture.py](docs/diagrams/architecture.py)</sub>
 
 1. **Pipeline:** Airflow pulls five years of filings and XBRL facts, 10-K risk-factor text, daily prices and news, validates them and merges them into Snowflake. After dbt, it checks the warehouse against 61 hand-copied SEC figures and remakes the cards of companies that filed something new.
