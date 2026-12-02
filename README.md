@@ -163,6 +163,6 @@ tests/        unit tests             evals/       golden facts, retrieval and ch
 
 ## Team
 
-Mycline Shareena · Nithya Sarvepalli · Anusha
+Mycline Shareena John Peter Kennedy · Shree Nithya Sarvepalli · Anusha Kashipura Putugnal
 
 *Educational project. FinPulseAI explains financial data; it is not investment advice.*
