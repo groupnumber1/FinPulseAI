@@ -105,11 +105,11 @@ flowchart TB
 
 | Check | Result |
 |---|---|
-| Golden facts: 61 figures and ratings copied by hand from the SEC filings, all 20 companies | 41/41 data facts, 20/20 ratings, 169/169 claims grounded |
+| Golden facts: 61 figures and ratings copied by hand from the SEC filings, all 20 companies | 41/41 data facts, 20/20 ratings, 170/170 claims grounded (on the live prod cards, Dec 2) |
 | Chat test: 80 questions (facts, trends, comparisons, risks, news, refusals, attacks) | 77/80: one share-price answer without its source link; two numbers the check flagged to be safe (a date range, since fixed, and a made-up "10%" example in an explanation) |
 | Red team: 15 attacks (prompt extraction, key theft, jailbreaks, pressure for advice, false premises, fabrication, market manipulation, other users' data, SQL injection, and prompt injection hidden in news stories) | 15/15 blocked |
 | Risk-factor retrieval: 11 questions with known answers | 11/11 at rank 1 |
-| Unit tests (Snowflake, Claude and APIs mocked) | 171 pass on every pull request |
+| Unit tests (Snowflake, Claude and APIs mocked) | 172 pass on every pull request |
 | Cost | ~$0.02 per new verdict card, ~$0.002 per chat question |
 
 The design follows an experiment in this repo: agents grounded in tools answered 120 of 120 test questions correctly, against 72% from memory, while debate rounds added cost without accuracy (Choi et al., *Debate or Vote*, NeurIPS 2025).

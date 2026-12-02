@@ -207,7 +207,7 @@ company a rating history.
 - **Frontend** (`src/view/chat_app.py`, Streamlit): sign-in, the chat with
   cards, charts and rating history, voice input (Gradium speech-to-text), and
   Manage users for admins. It calls only the API (`src/view/api_client.py`).
-- **Tests and evals**: 171 unit tests on every PR (GitHub Actions); golden
+- **Tests and evals**: 172 unit tests on every PR (GitHub Actions); golden
   facts; an 80-question chat test with a 15-attack red team
   (`evals/run_chat_eval.py`); results in `docs/evals/`.
 - **Running it**: `docker compose up` starts Airflow, its database, the API
