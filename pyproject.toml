@@ -20,4 +20,9 @@ dependencies = [
     "anthropic>=2.8.0",
     "fastapi>=0.115",
 ]
+
+[dependency-groups]
+dev = [
+    "diagrams>=0.25.1",
+]
 # TODO: pin versions once the team agrees on them.

@@ -18,76 +18,9 @@ The facts that show whether a company is financially sound are buried in 10-K an
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph SRC["① Sources"]
-        direction LR
-        SEC["📄 <b>SEC EDGAR</b><br/>10-K · 10-Q"]
-        YF["📈 <b>Yahoo Finance</b><br/>prices"]
-        TV["📰 <b>Tavily</b><br/>news"]
-        SEC ~~~ YF ~~~ TV
-    end
+![FinPulseAI architecture: data sources feed an Airflow pipeline on AWS EC2 that loads Snowflake; a FastAPI backend with the verdict agents serves a Streamlit app behind Caddy HTTPS](docs/images/architecture.png)
 
-    subgraph AF["② Airflow · ⏰ weekdays 5:30 pm ET · 20 companies"]
-        direction LR
-        EX["⬇️ <b>Extract</b>"] --> VAL["✅ <b>Validate</b>"] --> LD["📥 <b>Load</b>"] --> DBT["🧱 <b>dbt</b><br/>134 tests"] --> GF["🎯 <b>Golden facts</b><br/>61 SEC figures"] --> RV["🔄 <b>New cards</b><br/>new filings only"]
-    end
-
-    subgraph SF["③ ❄️ Snowflake"]
-        direction LR
-        RAW[("🗃️ <b>RAW</b>")] -->|dbt| MARTS[("⭐ <b>Star schema</b><br/>marts")]
-        SAVED[("🃏 <b>Saved cards</b><br/>+ history")]
-        LOG[("📊 <b>Usage log</b>")]
-        MARTS ~~~ SAVED ~~~ LOG
-    end
-
-    subgraph BE["④ ⚡ FastAPI backend · 🔑 sign-in · 💰 spend cap"]
-        direction LR
-        TOOLS["🔒 <b>Read-only tools</b><br/>SQL · 🔎 RAG · MCP"]
-        CHAT{{"🤖 <b>Chat agent</b><br/>Claude Haiku"}} -->|"is X healthy?"| VP["🐂 Bull · 🐻 Bear<br/>⚖️ Judge ×5 🗳️<br/>✔️ <b>Verifier</b>"]
-        STT["🎙️ <b>Gradium</b>"]
-        TOOLS ~~~ CHAT
-        VP ~~~ STT
-    end
-
-    subgraph UI["⑤ 🖥️ Streamlit app · no secrets"]
-        direction LR
-        AUTH["🔑 <b>Sign-in</b>"] ~~~ CARD["💬 <b>Answer</b> + 🃏 <b>card</b>"] ~~~ MIC["🎙️ <b>Voice</b>"]
-    end
-
-    USER(("👤 Investors"))
-    CADDY["🛡️ <b>Caddy</b><br/>🔐 HTTPS"]
-    TEAM(("🧑‍💻 Team"))
-    OPS["☁️ <b>AWS EC2</b> · 🐳 Docker Compose · 📍 Elastic IP<br/>📊 LangSmith traces · 🧪 evals"]
-
-    SRC --> AF --> SF -->|"marts, cards"| BE -->|"REST"| UI
-    USER -->|"🌐 sslip.io"| CADDY --> UI
-    TEAM -.->|"🚇 SSH tunnel"| AF
-    UI ~~~ OPS
-
-    classDef src fill:#F1F5F9,stroke:#64748B,color:#0F172A
-    classDef air fill:#E7F2FD,stroke:#017CEE,color:#0F172A
-    classDef snow fill:#E6F6FC,stroke:#29B5E8,color:#0F172A
-    classDef tool fill:#FFF7E6,stroke:#D4A017,color:#0F172A
-    classDef agent fill:#FBEDE6,stroke:#D97757,color:#0F172A
-    classDef app fill:#FFECEC,stroke:#FF4B4B,color:#0F172A
-    classDef person fill:#FFFFFF,stroke:#334155,color:#0F172A
-    classDef proxy fill:#ECFDF5,stroke:#059669,color:#0F172A
-    class SEC,YF,TV src
-    class EX,VAL,LD,DBT,GF,RV air
-    class RAW,MARTS,SAVED,LOG snow
-    class TOOLS,STT tool
-    class CHAT,VP agent
-    class AUTH,CARD,MIC app
-    class USER,TEAM person
-    class CADDY proxy
-    class OPS src
-    style SRC fill:#F8FAFC,stroke:#94A3B8,color:#0F172A
-    style AF fill:#F3F8FE,stroke:#017CEE,color:#0F172A
-    style SF fill:#F2FAFD,stroke:#29B5E8,color:#0F172A
-    style BE fill:#FDF6F2,stroke:#009688,color:#0F172A
-    style UI fill:#FFF5F5,stroke:#FF4B4B,color:#0F172A
-```
+<sub>Drawn as code with [diagrams](https://diagrams.mingrammer.com/): [docs/diagrams/architecture.py](docs/diagrams/architecture.py)</sub>
 
 1. **Pipeline:** Airflow pulls five years of filings and XBRL facts, 10-K risk-factor text, daily prices and news, validates them and merges them into Snowflake. After dbt, it checks the warehouse against 61 hand-copied SEC figures and remakes the cards of companies that filed something new.
 2. **Warehouse:** dbt builds staging, intermediate and mart models with 134 data tests. Risk-factor passages are embedded locally for retrieval (RAG).
