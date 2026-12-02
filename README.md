@@ -38,7 +38,8 @@ The facts that show whether a company is financially sound are buried in 10-K an
 | Warehouse | Snowflake, dbt (Kimball star schema), fastembed vectors |
 | AI | Claude (Haiku 5.5) via the Anthropic SDK, LangGraph, MCP, Gradium speech-to-text |
 | Backend and app | FastAPI, Streamlit, Altair |
-| Quality and ops | unittest, dbt tests, GitHub Actions, LangSmith tracing, Docker Compose |
+| Deployment | AWS EC2, Docker Compose, Caddy (HTTPS), Elastic IP |
+| Quality and ops | unittest, dbt tests, GitHub Actions, LangSmith tracing, diagrams-as-code |
 
 ## Results
 
@@ -73,7 +74,7 @@ Needs Docker (12 GB of memory for a full run), [uv](https://docs.astral.sh/uv/),
 ```bash
 git clone https://github.com/groupnumber1/FinPulseAI.git && cd FinPulseAI
 uv sync && cp .env.example .env                                  # 1. fill in .env
-# 2. in Snowflake, run the SQL in src/load/ (roles, RAW tables, verdict store, usage log)
+# 2. in Snowflake, run the SQL in src/load/ (RAW tables, read-only and pipeline roles, verdict store, usage log)
 uv run --env-file .env python src/agents/users.py add <username> # 3. first account
 docker compose up --build -d     # 4. Airflow :8080 · API :8000/docs · app :8501
 ```
@@ -95,7 +96,7 @@ src/extract   data sources           src/tools    read-only warehouse tools + MC
 src/load      Snowflake loader, SQL  src/api      FastAPI backend
 dbt/          warehouse models       src/view     Streamlit frontend and verdict lab
 tests/        unit tests             evals/       golden facts, retrieval and chat test sets
-                                     docs/        setup, design notes, roadmap
+                                     docs/        setup, design notes, roadmap, diagram code
 ```
 
 **Docs:** [setup](docs/setup.md) · [demo day](docs/demo.md) · [project walkthrough](docs/project_walkthrough.md) · [data model](docs/dimensional_model.md) · [dbt deep dive](docs/dbt_deep_dive.md) · [data notes](docs/data_notes.md) · [tool choices](docs/tool_choices.md) · [eval reports](docs/evals/) · [roadmap](docs/roadmap.md)
