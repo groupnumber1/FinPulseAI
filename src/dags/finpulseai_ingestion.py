@@ -59,6 +59,10 @@ def _finish(results: dict, errors: dict, what: str) -> dict:
     schedule=os.getenv("PIPELINE_SCHEDULE") or None,
     start_date=datetime(2026, 1, 1),
     catchup=False,
+    # One run at a time: two runs would download twice, MERGE into the same
+    # RAW tables at once and could both remake (and pay for) the same cards.
+    # A run started while another is going waits in the queue.
+    max_active_runs=1,
     # Every task is safe to re-run (extracts rewrite their CSVs, the load is a
     # MERGE, dbt rebuilds), so retry transient failures - e.g. the task runner
     # timing out on its first call to the API server after the stack sat idle.
