@@ -256,7 +256,11 @@ def load_latest_verdicts(tickers: list[str]) -> dict[str, Verdict | None]:
         raise RuntimeError("SNOWFLAKE_DATABASE must be a plain Snowflake identifier")
 
     from load.snowflake_loader import get_connection
+    from tools.warehouse import _marts_schema
 
+    # Cards are saved per marts schema (dev and prod never mix), so check only
+    # the cards built from the schema this run checked the data in.
+    marts_schema = _marts_schema()
     conn = get_connection(role=role)
     results = {}
     try:
@@ -264,10 +268,11 @@ def load_latest_verdicts(tickers: list[str]) -> dict[str, Verdict | None]:
         try:
             query = (
                 f"select run from {database}.{VERDICT_SCHEMA}.AGENT_VERDICTS "
-                "where ticker = %(ticker)s order by created_at desc limit 1"
+                "where ticker = %(ticker)s and marts_schema = %(marts_schema)s "
+                "order by created_at desc limit 1"
             )
             for ticker in tickers:
-                cursor.execute(query, {"ticker": ticker})
+                cursor.execute(query, {"ticker": ticker, "marts_schema": marts_schema})
                 record = cursor.fetchone()
                 if record is None:
                     results[ticker] = None

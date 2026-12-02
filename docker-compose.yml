@@ -59,7 +59,9 @@ services:
     environment: *airflow-env
     user: "${AIRFLOW_UID:-50000}:0"
     ports:
-      - "8080:8080"
+      # Local only: open the UI on this machine, or through an SSH tunnel on
+      # the server (ssh -L 8081:localhost:8080 ...). Never public.
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./src:/opt/airflow/src
       - ./data/airflow/logs:/opt/airflow/logs
