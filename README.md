@@ -20,48 +20,49 @@ The facts that show whether a company is financially sound are buried in 10-K an
 
 ```mermaid
 flowchart TB
-    subgraph SRC["① Data sources"]
+    subgraph SRC["① Sources"]
         direction LR
-        SEC["📄 <b>SEC EDGAR</b><br/>10-K / 10-Q filings<br/>XBRL facts · risk factors"]
-        YF["📈 <b>Yahoo Finance</b><br/>daily share prices"]
-        TV["📰 <b>Tavily</b><br/>news, allow-listed sites"]
+        SEC["📄 <b>SEC EDGAR</b><br/>10-K · 10-Q"]
+        YF["📈 <b>Yahoo Finance</b><br/>prices"]
+        TV["📰 <b>Tavily</b><br/>news"]
         SEC ~~~ YF ~~~ TV
     end
 
-    subgraph AF["② Airflow DAG · on a schedule or on demand · 20 companies"]
+    subgraph AF["② Airflow · ⏰ weekdays 5:30 pm ET · 20 companies"]
         direction LR
-        EX["⚙️ <b>Extract</b><br/>SEC · prices · news"] --> VAL["<b>Validate</b><br/>schema, coverage,<br/>cross-checks"] --> LD["<b>Load</b><br/>MERGE into RAW"] --> DBT["<b>dbt build</b><br/>18 models · 134 tests"] --> GF["<b>Golden facts</b><br/>61 SEC figures;<br/>fail on drift"] --> RV["<b>Re-verdict</b><br/>only companies with<br/>a new filing"]
+        EX["⬇️ <b>Extract</b>"] --> VAL["✅ <b>Validate</b>"] --> LD["📥 <b>Load</b>"] --> DBT["🧱 <b>dbt</b><br/>134 tests"] --> GF["🎯 <b>Golden facts</b><br/>61 SEC figures"] --> RV["🔄 <b>New cards</b><br/>new filings only"]
     end
 
-    subgraph SF["③ Snowflake warehouse"]
+    subgraph SF["③ ❄️ Snowflake"]
         direction LR
-        RAW[("<b>RAW</b><br/>filings · XBRL facts<br/>prices · news · risk text")] -->|dbt| MARTS[("<b>Marts</b> · star schema<br/>company health · financials<br/>prices · news · risk vectors")]
-        SAVED[("<b>AGENT_VERDICTS</b><br/>verified cards<br/>+ rating history")]
-        LOG[("<b>USAGE_LOG</b><br/>every question<br/>→ fct_usage_daily")]
+        RAW[("🗃️ <b>RAW</b>")] -->|dbt| MARTS[("⭐ <b>Star schema</b><br/>marts")]
+        SAVED[("🃏 <b>Saved cards</b><br/>+ history")]
+        LOG[("📊 <b>Usage log</b>")]
         MARTS ~~~ SAVED ~~~ LOG
     end
 
-    subgraph BE["④ FastAPI backend · token sign-in · daily spend cap"]
+    subgraph BE["④ ⚡ FastAPI backend · 🔑 sign-in · 💰 spend cap"]
         direction LR
-        TOOLS["🔒 <b>Read-only tools</b><br/>SELECT-only role · also MCP<br/>snapshot · history · prices<br/>risk search (RAG) · news"]
-        CHAT{{"<b>Chat agent</b> · Claude Haiku 5.5<br/>picks tools, cites sources;<br/>every number and link checked"}} -->|"is X healthy?"| VP["<b>Verdict pipeline · LangGraph</b><br/>Research → Bull + Bear →<br/>Judge × 5 (vote) → Verifier"]
-        STT["🎙️ <b>Speech to text</b><br/>Gradium"]
+        TOOLS["🔒 <b>Read-only tools</b><br/>SQL · 🔎 RAG · MCP"]
+        CHAT{{"🤖 <b>Chat agent</b><br/>Claude Haiku"}} -->|"is X healthy?"| VP["🐂 Bull · 🐻 Bear<br/>⚖️ Judge ×5 🗳️<br/>✔️ <b>Verifier</b>"]
+        STT["🎙️ <b>Gradium</b>"]
         TOOLS ~~~ CHAT
         VP ~~~ STT
     end
 
-    subgraph UI["⑤ Streamlit frontend · no secrets"]
+    subgraph UI["⑤ 🖥️ Streamlit app · no secrets"]
         direction LR
-        AUTH["🔑 <b>Sign-in</b><br/>accounts · admin"]
-        CARD["💬 <b>Answer + verdict card</b><br/>rating · figures · chart · history"]
-        MIC["🎙️ <b>Voice</b> in the chat box"]
-        AUTH ~~~ CARD ~~~ MIC
+        AUTH["🔑 <b>Sign-in</b>"] ~~~ CARD["💬 <b>Answer</b> + 🃏 <b>card</b>"] ~~~ MIC["🎙️ <b>Voice</b>"]
     end
 
-    USER(("👤 Everyday<br/>investors"))
-    OPS["🐳 <b>Docker Compose</b> on AWS EC2: airflow · airflow-db · api · app<br/>📊 LangSmith traces · usage log · evals (golden facts, 80 chat questions, red team)"]
+    USER(("👤 Investors"))
+    CADDY["🛡️ <b>Caddy</b><br/>🔐 HTTPS"]
+    TEAM(("🧑‍💻 Team"))
+    OPS["☁️ <b>AWS EC2</b> · 🐳 Docker Compose · 📍 Elastic IP<br/>📊 LangSmith traces · 🧪 evals"]
 
-    SRC --> AF --> SF -->|"marts, saved cards"| BE -->|"REST: /chat · /verdicts · /prices · /transcribe"| UI <--> USER
+    SRC --> AF --> SF -->|"marts, cards"| BE -->|"REST"| UI
+    USER -->|"🌐 sslip.io"| CADDY --> UI
+    TEAM -.->|"🚇 SSH tunnel"| AF
     UI ~~~ OPS
 
     classDef src fill:#F1F5F9,stroke:#64748B,color:#0F172A
@@ -71,13 +72,15 @@ flowchart TB
     classDef agent fill:#FBEDE6,stroke:#D97757,color:#0F172A
     classDef app fill:#FFECEC,stroke:#FF4B4B,color:#0F172A
     classDef person fill:#FFFFFF,stroke:#334155,color:#0F172A
+    classDef proxy fill:#ECFDF5,stroke:#059669,color:#0F172A
     class SEC,YF,TV src
     class EX,VAL,LD,DBT,GF,RV air
     class RAW,MARTS,SAVED,LOG snow
     class TOOLS,STT tool
     class CHAT,VP agent
     class AUTH,CARD,MIC app
-    class USER person
+    class USER,TEAM person
+    class CADDY proxy
     class OPS src
     style SRC fill:#F8FAFC,stroke:#94A3B8,color:#0F172A
     style AF fill:#F3F8FE,stroke:#017CEE,color:#0F172A
@@ -90,6 +93,7 @@ flowchart TB
 2. **Warehouse:** dbt builds staging, intermediate and mart models with 134 data tests. Risk-factor passages are embedded locally for retrieval (RAG).
 3. **Backend (FastAPI):** signs people in, enforces the daily spend cap and logs every question. The agents inside it read only through six parameterized tools under a role that can only `SELECT` from the marts. A LangGraph pipeline produces each verdict (ratings follow set rules on profit, cash flow and debt), and a code verifier rejects any card whose numbers don't match the evidence; verified cards are saved and reused for free.
 4. **Frontend (Streamlit):** the chat, verdict cards, voice and Manage users, all through the API's endpoints. It holds no database or AI keys.
+5. **Deployment (AWS EC2):** the whole stack in Docker Compose on one server with a fixed IP. Only the app is public, over HTTPS through Caddy; Airflow and the API listen on the server alone and the team reaches them by SSH tunnel. Steps in [docs/setup.md](docs/setup.md#deploying-to-a-server-aws-ec2).
 
 ## Tech stack
 
