@@ -23,7 +23,7 @@ The live demo runs at **https://3-13-187-212.sslip.io** (EC2, us-east-2, Elastic
 ```bash
 ssh -i ~/.ssh/finpulse-ec2.pem -N -L 8081:localhost:8080 ubuntu@3.13.187.212
 ```
-Then open http://localhost:8081. The login is in the server's `.env`.
+Then open http://localhost:8081 and sign in with `airflow` / `airflow`. The default login is safe only because the UI is reachable through the SSH tunnel alone (it listens on 127.0.0.1 and the firewall keeps 8080 closed).
 
 ## Script (~10 minutes)
 
