@@ -5,7 +5,8 @@ pass. Invite only: accounts are added from the terminal, there is no sign-up pag
     uv run --env-file .env python src/agents/users.py list
     uv run --env-file .env python src/agents/users.py remove shareena
 
-In Docker: docker compose exec app python src/agents/users.py add <name>
+In Docker: docker compose exec api python src/agents/users.py add <name>
+(the api container keeps the accounts; the app container is only the frontend)
 
 Passwords are hashed with scrypt (Python's hashlib, no extra package) and a
 random salt, and compared in constant time. The file lives in the data folder

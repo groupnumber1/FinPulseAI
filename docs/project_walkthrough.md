@@ -159,7 +159,7 @@ breaks basic aggregation).
 
 ### Step 6 — Automated tests
 
-Every model has dbt tests attached — **133 in total**, including:
+Every model has dbt tests attached — **134 in total**, including:
 - Standard checks: no nulls in key columns, uniqueness, foreign keys valid
 - Business-logic checks specific to this data: a filing's date must be
   after the period it reports on; a trading day's high price must be ≥ its

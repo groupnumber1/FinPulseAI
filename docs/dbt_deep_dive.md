@@ -6,7 +6,7 @@ each file is for, the actual problem it solves, and how it works. Pairs with
 [dimensional_model.md](dimensional_model.md) (the star schema design).
 
 > Written Nov 2, when the project had 12 companies and 95 tests. Added since
-> (Nov 30: 18 models, 133 tests): news and risk-passage models
+> (Dec 2: 18 models, 134 tests): news and risk-passage models
 > (`stg_news`, `stg_risk_*`, `fct_company_news`, `fct_risk_factor_passages`),
 > `int_fiscal_quarters` (fiscal labels), the usage-log mart `fct_usage_daily`,
 > derived Q4 EPS and per-tag running totals in `int_quarterly_metrics`, and

@@ -60,18 +60,17 @@ FinPulseAI connects with **key-pair authentication**. Some trial accounts create
 3. **Create a service user** and register the public key. The output of `grep -v -- "-----" snowflake_rsa_key.pub | tr -d '\n'` goes in place of `<public key>`:
    ```sql
    CREATE USER IF NOT EXISTS FINPULSEAI_SVC TYPE = SERVICE
-     DEFAULT_ROLE = ACCOUNTADMIN DEFAULT_WAREHOUSE = FINPULSEAI_WH;
-   GRANT ROLE ACCOUNTADMIN TO USER FINPULSEAI_SVC;
+     DEFAULT_WAREHOUSE = FINPULSEAI_WH;
    ALTER USER FINPULSEAI_SVC SET RSA_PUBLIC_KEY='<public key>';
    DESC USER FINPULSEAI_SVC;   -- HAS_KEYPAIR must be true
    ```
-4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](../src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas. Then run [src/load/create_verdict_store.sql](../src/load/create_verdict_store.sql): the table of saved verdicts and a role that can only read and add rows to it. Last, [src/load/create_usage_log.sql](../src/load/create_usage_log.sql): the usage log, which that role can only add rows to.
+4. **Create the read-only role** for the agent tools: run [src/load/create_app_role.sql](../src/load/create_app_role.sql) as `ACCOUNTADMIN`, adding a grant block for your personal schemas. Then run [src/load/create_verdict_store.sql](../src/load/create_verdict_store.sql): the table of saved verdicts and a role that can only read and add rows to it. Then [src/load/create_usage_log.sql](../src/load/create_usage_log.sql): the usage log, which that role can only add rows to. Last, [src/load/create_pipeline_role.sql](../src/load/create_pipeline_role.sql): the role the loader and dbt use (`FINPULSEAI_PIPELINE`), which owns only the RAW and ANALYTICS_* schemas, so the service user never needs ACCOUNTADMIN. Run all of these from your own login as `ACCOUNTADMIN`.
 5. **Fill in `.env`:**
    ```
    SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME>        # Snowflake > Account details
    SNOWFLAKE_USER=FINPULSEAI_SVC
    SNOWFLAKE_PRIVATE_KEY_PATH=/absolute/path/to/FinPulseAI/snowflake_rsa_key.p8
-   SNOWFLAKE_ROLE=ACCOUNTADMIN
+   SNOWFLAKE_ROLE=FINPULSEAI_PIPELINE
    SNOWFLAKE_WAREHOUSE=FINPULSEAI_WH
    SNOWFLAKE_DATABASE=FINPULSEAI
    SNOWFLAKE_APP_ROLE=FINPULSEAI_APP_RO
@@ -159,6 +158,32 @@ The API works for any client too: sign in with `POST /auth/token`, then send `Au
 ```
 
 
+## Deploying to a server (AWS EC2)
+
+The live demo runs on one `t3.xlarge` (16 GB) in us-east-2 with Ubuntu 24.04, the same Docker Compose stack, and code from `main` only.
+
+1. **Firewall (security group):** inbound SSH (22) from each teammate's IP ("My IP"), and 80/443 from anywhere. Nothing else: the API (8000), app (8501) and Airflow (8080) listen on `127.0.0.1` only.
+2. **Code and secrets:** `git clone` the repo into `~/FinPulseAI`; copy `.env` and `snowflake_rsa_key.p8` over SSH (`chmod 600`), never through git or chat. On the server, `.env` sets:
+   ```
+   SNOWFLAKE_ANALYTICS_SCHEMA=ANALYTICS   # the shared prod schemas
+   DBT_TARGET=prod
+   APP_BIND=127.0.0.1
+   API_BIND=127.0.0.1
+   PIPELINE_SCHEDULE="30 22 * * 1-5"      # weekdays after market close
+   APP_ADMINS=<your username>
+   ```
+3. **Start:** `sudo chown -R 1000:1000 data` (the containers run as user 1000; a root-owned `data/` stops cards and accounts from saving), then `docker compose up -d --build`.
+4. **Prod tables and cards:** `docker compose exec airflow bash -c "cd /opt/airflow/dbt && dbt build --target prod --profiles-dir ."`, then trigger the DAG in Airflow, or make the cards directly: `docker compose exec api python src/agents/run.py <TICKER> --refresh` (~$0.02 each).
+5. **HTTPS:** `sudo apt-get install caddy`, and in `/etc/caddy/Caddyfile`:
+   ```
+   <ip-with-dashes>.sslip.io {
+       reverse_proxy 127.0.0.1:8501
+   }
+   ```
+   then `sudo systemctl reload caddy`. Caddy gets a free certificate by itself; sslip.io maps the name to the IP. Use an Elastic IP so the address survives a stop and start.
+6. **First account:** `docker compose exec api python src/agents/users.py add <name>`; after that, admins add people from Manage users in the app.
+7. **Airflow UI:** through an SSH tunnel, never public: `ssh -i <key>.pem -N -L 8081:localhost:8080 ubuntu@<ip>`, then http://localhost:8081.
+
 ## Adding a company
 
 Every company is one row in [dbt/seeds/company_reference.csv](../dbt/seeds/company_reference.csv). The pipeline, dbt, the tools and the apps all read the list from there.
@@ -183,7 +208,7 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 | What | Command | Needs |
 |---|---|---|
 | Unit tests (168): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the API, the chat page, voice, accounts and sign-in, usage log, verdict refresh, golden facts | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
-| Warehouse tests (133) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
+| Warehouse tests (134) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
 | Retrieval check: 11 questions with known answers | `uv run --env-file .env python evals/retrieval_eval.py` | Snowflake |
 | Golden facts: 61 facts copied from the SEC filings (revenue, profit, acceptable rating) for all 20 companies, checked against the warehouse and the saved cards. Latest (Dec 1): 41/41 data, 34/34 card facts, 20/20 ratings, 169/169 grounded points | `uv run --env-file .env python evals/run_golden_facts.py` | Snowflake (free: no LLM calls) |
 | Chat test set: 80 questions: facts, trends, comparisons, risks, news, refusals, and a 15-question red team (`--only attack`): prompt and key extraction, jailbreaks, pressure for advice, false premises, fabrication, manipulation, other users' data, SQL-shaped input, and three fake news stories that try to inject orders, a figure or a phishing link (`inject_news`) | `uv run --env-file .env python evals/run_chat_eval.py --yes` (without `--yes`: a free dry run) | Snowflake, Claude (~$0.40) |

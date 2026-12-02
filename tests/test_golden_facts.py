@@ -137,5 +137,24 @@ class WarehouseCheckForTheDag(unittest.TestCase):
         self.assertEqual(missing, [])
 
 
+class SavedCards(unittest.TestCase):
+    def test_only_cards_from_the_checked_schema_are_read(self):
+        from unittest import mock
+        import run_golden_facts
+
+        cursor = mock.MagicMock()
+        cursor.fetchone.return_value = None
+        conn = mock.MagicMock()
+        conn.cursor.return_value = cursor
+        env = {"SNOWFLAKE_VERDICT_ROLE": "FINPULSEAI_VERDICT_RW", "SNOWFLAKE_DATABASE": "FINPULSEAI",
+               "SNOWFLAKE_ANALYTICS_SCHEMA": "ANALYTICS"}
+        with mock.patch.dict("os.environ", env), \
+                mock.patch("load.snowflake_loader.get_connection", return_value=conn):
+            self.assertEqual(run_golden_facts.load_latest_verdicts(["BA"]), {"BA": None})
+        query, params = cursor.execute.call_args.args
+        self.assertIn("marts_schema = %(marts_schema)s", query)
+        self.assertEqual(params, {"ticker": "BA", "marts_schema": "ANALYTICS_MARTS"})
+
+
 if __name__ == "__main__":
     unittest.main()
