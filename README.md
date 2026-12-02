@@ -30,7 +30,7 @@ flowchart TB
 
     subgraph AF["② Airflow DAG · on a schedule or on demand · 20 companies"]
         direction LR
-        EX["⚙️ <b>Extract</b><br/>SEC · prices · news"] --> VAL["<b>Validate</b><br/>schema, coverage,<br/>cross-checks"] --> LD["<b>Load</b><br/>MERGE into RAW"] --> DBT["<b>dbt build</b><br/>18 models · 133 tests"] --> GF["<b>Golden facts</b><br/>61 SEC figures;<br/>fail on drift"] --> RV["<b>Re-verdict</b><br/>only companies with<br/>a new filing"]
+        EX["⚙️ <b>Extract</b><br/>SEC · prices · news"] --> VAL["<b>Validate</b><br/>schema, coverage,<br/>cross-checks"] --> LD["<b>Load</b><br/>MERGE into RAW"] --> DBT["<b>dbt build</b><br/>18 models · 134 tests"] --> GF["<b>Golden facts</b><br/>61 SEC figures;<br/>fail on drift"] --> RV["<b>Re-verdict</b><br/>only companies with<br/>a new filing"]
     end
 
     subgraph SF["③ Snowflake warehouse"]
@@ -87,7 +87,7 @@ flowchart TB
 ```
 
 1. **Pipeline:** Airflow pulls five years of filings and XBRL facts, 10-K risk-factor text, daily prices and news, validates them and merges them into Snowflake. After dbt, it checks the warehouse against 61 hand-copied SEC figures and remakes the cards of companies that filed something new.
-2. **Warehouse:** dbt builds staging, intermediate and mart models with 133 data tests. Risk-factor passages are embedded locally for retrieval (RAG).
+2. **Warehouse:** dbt builds staging, intermediate and mart models with 134 data tests. Risk-factor passages are embedded locally for retrieval (RAG).
 3. **Backend (FastAPI):** signs people in, enforces the daily spend cap and logs every question. The agents inside it read only through six parameterized tools under a role that can only `SELECT` from the marts. A LangGraph pipeline produces each verdict (ratings follow set rules on profit, cash flow and debt), and a code verifier rejects any card whose numbers don't match the evidence; verified cards are saved and reused for free.
 4. **Frontend (Streamlit):** the chat, verdict cards, voice and Manage users, all through the API's endpoints. It holds no database or AI keys.
 
@@ -159,7 +159,7 @@ tests/        unit tests             evals/       golden facts, retrieval and ch
                                      docs/        setup, design notes, roadmap
 ```
 
-**Docs:** [setup](docs/setup.md) · [project walkthrough](docs/project_walkthrough.md) · [data model](docs/dimensional_model.md) · [dbt deep dive](docs/dbt_deep_dive.md) · [data notes](docs/data_notes.md) · [tool choices](docs/tool_choices.md) · [eval reports](docs/evals/) · [roadmap](docs/roadmap.md)
+**Docs:** [setup](docs/setup.md) · [demo day](docs/demo.md) · [project walkthrough](docs/project_walkthrough.md) · [data model](docs/dimensional_model.md) · [dbt deep dive](docs/dbt_deep_dive.md) · [data notes](docs/data_notes.md) · [tool choices](docs/tool_choices.md) · [eval reports](docs/evals/) · [roadmap](docs/roadmap.md)
 
 ## Team
 

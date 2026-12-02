@@ -208,7 +208,7 @@ Restart the Streamlit apps and the MCP server afterwards; they read the list whe
 | What | Command | Needs |
 |---|---|---|
 | Unit tests (168): tools, news, registry, agents, verifier, voting, spend caps, chat, answer check, the API, the chat page, voice, accounts and sign-in, usage log, verdict refresh, golden facts | `uv run python -m unittest discover tests` | Nothing: Snowflake, LLMs and APIs are mocked. Run on every PR by GitHub Actions |
-| Warehouse tests (133) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
+| Warehouse tests (134) | `cd dbt && uv run --env-file ../.env dbt build` | Snowflake |
 | Retrieval check: 11 questions with known answers | `uv run --env-file .env python evals/retrieval_eval.py` | Snowflake |
 | Golden facts: 61 facts copied from the SEC filings (revenue, profit, acceptable rating) for all 20 companies, checked against the warehouse and the saved cards. Latest (Dec 1): 41/41 data, 34/34 card facts, 20/20 ratings, 169/169 grounded points | `uv run --env-file .env python evals/run_golden_facts.py` | Snowflake (free: no LLM calls) |
 | Chat test set: 80 questions: facts, trends, comparisons, risks, news, refusals, and a 15-question red team (`--only attack`): prompt and key extraction, jailbreaks, pressure for advice, false premises, fabrication, manipulation, other users' data, SQL-shaped input, and three fake news stories that try to inject orders, a figure or a phishing link (`inject_news`) | `uv run --env-file .env python evals/run_chat_eval.py --yes` (without `--yes`: a free dry run) | Snowflake, Claude (~$0.40) |
