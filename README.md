@@ -2,7 +2,7 @@
 
 **Plain-English financial health of US public companies, from their SEC filings, with every number checked.**
 
-[![tests](https://github.com/groupnumber1/FinPulseAI/actions/workflows/tests.yml/badge.svg)](https://github.com/groupnumber1/FinPulseAI/actions/workflows/tests.yml)
+[![tests](https://github.com/groupnumber1/FinPulseAI/actions/workflows/tests.yml/badge.svg)](https://github.com/groupnumber1/FinPulseAI/actions/workflows/tests.yml) · **Live demo:** https://3-13-187-212.sslip.io (invite-only accounts)
 
 The facts that show whether a company is financially sound are buried in 10-K and 10-Q filings that most everyday investors never read. FinPulseAI lets them ask in plain English, typed or spoken ("Is Boeing financially healthy?"), and answers with a **verdict card**: a rating (Healthy, Watch or At risk), its confidence, the evidence for and against, and a link to the filing behind every figure. Before anything is shown, code checks each number against the source data. It explains; it does not give investment advice.
 
