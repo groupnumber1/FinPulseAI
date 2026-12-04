@@ -34,6 +34,7 @@ x-airflow-env: &airflow-env
 services:
   airflow-db:
     image: postgres:16
+    restart: unless-stopped   # back up by itself after the server restarts
     environment:
       POSTGRES_USER: ${AIRFLOW_POSTGRES_USER}
       POSTGRES_PASSWORD: ${AIRFLOW_POSTGRES_PASSWORD}
@@ -47,6 +48,7 @@ services:
 
   airflow:
     build: .
+    restart: unless-stopped   # so the weekday schedule survives a server restart
     # Write the passwords file first so the simple auth manager uses our password
     # instead of generating a random one, then start Airflow.
     command:
