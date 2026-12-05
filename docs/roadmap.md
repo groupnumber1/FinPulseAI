@@ -15,8 +15,8 @@ true and verified against live data, not just once the code is written.
 - **Every phase merges by pull request**, reviewed by at least one teammate
   other than the author.
 - **Definition of done for any item:** tests pass, it's verified against
-  real Snowflake data, and the relevant doc (`project_walkthrough.md`,
-  `dbt_deep_dive.md`, or this file) is updated in the same PR.
+  real Snowflake data, and the relevant doc (`airflow_pipeline.md`,
+  `dimensional_model.md`, `app_and_deployment.md`, or this file) is updated in the same PR.
 - **Secrets never go in git, screenshots, or chat.** Keys (Snowflake, LLM)
   live in `.env` and get shared out of band.
 - **Build dbt into your own schemas.** Set
@@ -113,7 +113,7 @@ cut:** the agents, the Verifier, the scope rules, the eval table.
 | [ ] | Passage-level change detection (new, modified and removed risk disclosures), not just a word count | Spot-checked by hand for 2 companies | |
 | [x] | **News from Tavily** (`topic: "news"`, last 7 days, an allow-list of news sites, `search_depth: basic` = 1 credit): a `fetch_news` DAG task → `RAW_NEWS` → `stg_news` → `fct_company_news`. Filings are months old; news covers what happened since. Store the headline, snippet, URL, source and publish date, not whole articles. Key in `.env` as `TAVILY_API_KEY`; pay-as-you-go stays off | One run loads recent news for all 12 tickers (~12 credits); a re-run the same day adds no duplicates; dbt tests pass. First load: 45 stories; headlines must name the company (with capitals), quote pages and roundups are dropped, and copies of one story count once | Shareena |
 | [x] | Add news to the agent data contract as **context, not facts**: numbers are checked only against the filings, and web text is treated as quoted data, never as instructions | Contract section in `dimensional_model.md` updated | Shareena |
-| [x] | Intel's missing Item 1A text: fix the extraction, or document that INTC has no risk passages and make the agents say so | Fixed, or the gap is stated in the docs and in INTC answers | Documented in `docs/data_notes.md`; Intel's card states it has no risk text |
+| [x] | Intel's missing Item 1A text: fix the extraction, or document that INTC has no risk passages and make the agents say so | Fixed, or the gap is stated in the docs and in INTC answers | Documented in `docs/airflow_pipeline.md`; Intel's card states it has no risk text |
 | [x] | Write down the agent data contract: which mart tables and columns the tools are allowed to read | "Agent data contract" section in `dimensional_model.md`; the tools read nothing outside it | Shareena |
 
 ## Phase 2: Tool layer (MCP)

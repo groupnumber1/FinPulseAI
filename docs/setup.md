@@ -195,7 +195,7 @@ Every company is one row in [dbt/seeds/company_reference.csv](../dbt/seeds/compa
    - `news_exclude` drops headlines that use the name for something else ("price target").
 2. **Run the tests:** `uv run python -m unittest discover tests`. A duplicate ticker, a missing field or a broken pattern fails here.
 3. **Load it:** trigger the DAG with `{"tickers": ["NVDA"]}`. The SEC CIK is looked up automatically.
-4. **Check the run's validation warnings.** Companies tag XBRL differently, so a missing or mistagged concept may need a row in `dbt/seeds/standard_metric_map.csv` or `xbrl_fact_exclusions.csv`. Also check that the company has 10-Ks under its current SEC number (see [data_notes.md](data_notes.md): ExxonMobil didn't).
+4. **Check the run's validation warnings.** Companies tag XBRL differently, so a missing or mistagged concept may need a row in `dbt/seeds/standard_metric_map.csv` or `xbrl_fact_exclusions.csv`. Also check that the company has 10-Ks under its current SEC number (see [source data quirks](airflow_pipeline.md#source-data-quirks): ExxonMobil didn't).
 5. **Add its golden facts:** 2–3 rows in [evals/golden_facts.csv](../evals/golden_facts.csv) copied from its latest 10-Q (revenue, net income, an acceptable rating), each with the filing URL. The next DAG run checks them.
 
 To remove a company, delete its row and its rows in the RAW tables (`delete from FINPULSEAI.RAW.<table> where ticker = '...'` for `RAW_SEC_FILINGS`, `RAW_XBRL_FACTS`, `RAW_MARKET_PRICES`, `RAW_NEWS`), or dbt's relationship tests fail.

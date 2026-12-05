@@ -99,7 +99,7 @@ tests/        unit tests             evals/       golden facts, retrieval and ch
                                      docs/        setup, design notes, roadmap, diagram code
 ```
 
-**Docs:** [setup](docs/setup.md) · [demo day](docs/demo.md) · [project walkthrough](docs/project_walkthrough.md) · [data model](docs/dimensional_model.md) · [dbt deep dive](docs/dbt_deep_dive.md) · [data notes](docs/data_notes.md) · [tool choices](docs/tool_choices.md) · [eval reports](docs/evals/) · [roadmap](docs/roadmap.md) · [project log](docs/project_log.md)
+**Docs:** [setup](docs/setup.md) · [demo day](docs/demo.md) · [data pipeline](docs/airflow_pipeline.md) · [data model](docs/dimensional_model.md) · [backend, frontend and deployment](docs/app_and_deployment.md) · [tool choices](docs/tool_choices.md) · [eval reports](docs/evals/) · [roadmap](docs/roadmap.md) · [project log](docs/project_log.md)
 
 ## Team
 

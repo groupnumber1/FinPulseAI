@@ -64,6 +64,6 @@ Then open http://localhost:8081 and sign in with `airflow` / `airflow`. The defa
 
 - **Why Haiku, not a bigger model?** The work is grounded in tools and checked by code; in our experiment, tool-grounded agents answered 120 of 120 test questions correctly, against 72% from memory. Majority voting beat debate rounds for accuracy per dollar (Choi et al., *Debate or Vote*, NeurIPS 2025).
 - **How do you stop made-up numbers?** Every figure must match an evidence item in code; the model can't skip the check.
-- **What if the data is wrong?** Golden facts after every load; Caterpillar's debt is left blank rather than guessed (its filings don't tag a total), documented in docs/data_notes.md.
+- **What if the data is wrong?** Golden facts after every load; Caterpillar's debt is left blank rather than guessed (its filings don't tag a total), documented in docs/airflow_pipeline.md (source data quirks).
 - **Why can Carvana's or Boeing's rating change between runs?** They're borderline; five Judge samples vote, and the confidence shows how close it was. A card is remade only when the company files something new.
 - **Security?** Invite-only accounts, a read-only database role for the AI, a least-privilege role for the pipeline, secrets only on the server, HTTPS, spending caps per question, run and day.
