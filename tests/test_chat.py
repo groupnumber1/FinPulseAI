@@ -91,6 +91,21 @@ class AnswerCheck(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("link", problems[0])
 
+    def test_link_labelled_with_the_wrong_form_fails(self):
+        e = self.evidence()
+        e.add({"fiscal_label": "FY2026 Q4", "form": "10-K", "filing_url": "https://www.sec.gov/cost-20260830.htm"})
+        problems = chat.check_answer("See ([10-Q, FY2026 Q4](https://www.sec.gov/cost-20260830.htm)).", e)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("10-K", problems[0])
+        self.assertEqual(chat.check_answer("See ([10-K, FY2026 Q4](https://www.sec.gov/cost-20260830.htm)).", e), [])
+
+    def test_risk_passages_count_as_10k_and_unknown_forms_are_not_checked(self):
+        e = self.evidence()
+        e.add({"passage_text": "Suppliers may fail.", "filing_url": "https://www.sec.gov/ba-2025.htm"})
+        self.assertEqual(len(chat.check_answer("([10-Q](https://www.sec.gov/ba-2025.htm))", e)), 1)
+        # the snapshot carries no form, so its link label is not judged
+        self.assertEqual(chat.check_answer(f"([10-K]({URL}))", e), [])
+
     def test_years_dates_quarters_and_small_counts_are_skipped(self):
         self.assertEqual(chat.check_answer(
             "In FY2026 Q3 (10-Q filed 2026-10-29), 3 of 5 votes; 12 companies.", self.evidence()), [])

@@ -120,6 +120,7 @@ class Evidence:
         self.values: list[float] = []
         self.texts: list[Parsed] = []
         self.urls: set[str] = set()
+        self.forms: dict[str, str] = {}      # filing URL -> "10-K" / "10-Q", when a tool said which
 
     def add(self, result) -> None:
         if isinstance(result, bool) or result is None:
@@ -130,6 +131,12 @@ class Evidence:
             self.urls.update(u.rstrip(".,;") for u in _URL.findall(result))
             self.texts += numbers_in(_URL.sub(" ", result))
         elif isinstance(result, dict):
+            url = result.get("filing_url")
+            if isinstance(url, str):
+                if result.get("form") in ("10-K", "10-Q"):
+                    self.forms[url] = result["form"]
+                elif "passage_text" in result:       # risk factors come only from 10-Ks
+                    self.forms[url] = "10-K"
             for v in result.values():
                 self.add(v)
         elif isinstance(result, (list, tuple)):
@@ -145,10 +152,20 @@ class Evidence:
                    for t in self.texts)
 
 
+_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+_FORM = re.compile(r"\b10-[KQ]\b")
+
+
 def check_answer(text: str, evidence: Evidence) -> list[str]:
-    """Numbers and links in `text` that the tools didn't return."""
+    """Numbers and links in `text` that the tools didn't return, and links
+    labelled with the wrong form (a 10-K called a 10-Q)."""
     problems = [f"the link {u} was not returned by a tool"
                 for u in (u.rstrip(".,;") for u in _URL.findall(text)) if u not in evidence.urls]
+    for label, url in _LINK.findall(text):
+        actual = evidence.forms.get(url.rstrip(".,;"))
+        named = _FORM.findall(label)
+        if actual and named and any(f != actual for f in named):
+            problems.append(f"the link labelled {label!r} points to a {actual}, not a {named[0]}: label it {actual}")
     prose = _without_dates(_URL.sub(" ", text))
     for m in _NUMBER.finditer(prose):
         n = Parsed(m)
@@ -165,6 +182,11 @@ def check_answer(text: str, evidence: Evidence) -> list[str]:
 def _verdict_for_model(v: Verdict, cached: bool) -> dict:
     j = v.verdict
     sources = {i.id: i.source for i in v.evidence.items}
+    filings = {}
+    for i in v.evidence.items:
+        m = _FORM.search(i.label)
+        if i.kind == "financials" and m:
+            filings[i.source] = m.group(0)
     return {
         "ticker": v.ticker, "company": v.company, "rating": v.rating, "confidence": v.confidence,
         "votes": v.votes, "saved_verdict": cached,
@@ -174,6 +196,7 @@ def _verdict_for_model(v: Verdict, cached: bool) -> dict:
         "bull_points": [p.text for p in j.bull_points],
         "bear_points": [p.text for p in j.bear_points],
         "caveats": j.caveats,
+        "filings": [{"form": f, "filing_url": u} for u, f in filings.items()],
     }
 
 
