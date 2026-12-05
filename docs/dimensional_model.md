@@ -2,7 +2,8 @@
 
 How the warehouse is designed, layer by layer: what each table means, why it
 is shaped that way, and what keeps it correct. The SQL lives in
-[dbt/models/](../dbt/models/); this document explains it.
+[dbt/models/](../dbt/models/); this document explains it. To run dbt yourself
+(commands, dev vs prod schemas, known gaps), see [dbt/README.md](../dbt/README.md).
 
 **In one paragraph.** The pipeline loads source data, untouched, into `RAW`.
 dbt turns it into a Kimball **star schema**: two conformed dimensions (who
